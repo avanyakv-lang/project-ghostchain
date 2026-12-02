@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Sample": {
+      "additionalProperties": false,
+      "properties": {
+        "shard_id": {
+          "maximum": 55,
+          "minimum": 0,
+          "title": "Shard Id",
+          "type": "integer"
+        },
+        "shard_hex": {
+          "pattern": "^(?:[0-9a-f]{2})+$",
+          "title": "Shard Hex",
+          "type": "string"
+        },
+        "expected_commitment": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Expected Commitment",
+          "type": "string"
+        },
+        "zk_proof_hex": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{128}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Zk Proof Hex"
+        },
+        "zk_public_key_hex": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Zk Public Key Hex"
+        },
+        "simulated_tamper": {
+          "title": "Simulated Tamper",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "shard_id",
+        "shard_hex",
+        "expected_commitment",
+        "zk_proof_hex",
+        "zk_public_key_hex",
+        "simulated_tamper"
+      ],
+      "title": "Sample",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "block_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Block Id",
+      "type": "string"
+    },
+    "commitment_prefix_template": {
+      "const": "GHOSTCHAIN_KZG_SHARD_{shard_id}:",
+      "title": "Commitment Prefix Template",
+      "type": "string"
+    },
+    "samples": {
+      "items": {
+        "$ref": "#/$defs/Sample"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Samples",
+      "type": "array"
+    }
+  },
+  "required": [
+    "block_id",
+    "commitment_prefix_template",
+    "samples"
+  ],
+  "title": "SampleResponse",
+  "type": "object"
+}

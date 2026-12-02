@@ -1,0 +1,13 @@
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+*.log
+.DS_Store
+zk/build/
+reports/rehearsal/
+.env
+.env.*
+!.env.example
+*.zkey
