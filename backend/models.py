@@ -4,7 +4,6 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Hash = Annotated[str, Field(pattern=r'^[0-9a-f]{64}$')]
-ProofHex = Annotated[str, Field(pattern=r'^[0-9a-f]{128}$')]
 NodeId = Annotated[int, Field(ge=0, le=99)]
 ShardId = Annotated[int, Field(ge=0, le=55)]
 NodeStatus = Literal['online', 'offline', 'malicious']
@@ -19,7 +18,7 @@ class Settings(Model):
     block_size_kb: int = Field(64, ge=32, le=512)
     dropout_pct: float = Field(0, ge=0, le=85)
     malicious_pct: float = Field(0, ge=0, le=50)
-    sample_queries: int = Field(5, ge=1, le=30)
+    sample_queries: int = Field(15, ge=1, le=30)
     adaptive_mode: bool = True
     zk_privacy_mode: bool = False
 
@@ -46,21 +45,14 @@ class Node(Model):
 
 class Event(Model):
     timestamp: datetime
-    level: Literal['INFO', 'ZK', 'ADAPTIVE', 'SLASH']
+    level: Literal['INFO', 'ADAPTIVE', 'SLASH']
     node_id: NodeId | None
     shard_id: ShardId | None
     message: str
 
 
-class Receipt(Model):
-    shard_id: ShardId
-    expected_commitment: Hash
-    zk_public_key_hex: Hash
-    zk_proof_hex: ProofHex
-
-
 class Metrics(Model):
-    block_size_kb: int
+    block_size_kb: float
     data_shards: Literal[16]
     total_shards: int
     shard_size_bytes: int
@@ -74,15 +66,22 @@ class Metrics(Model):
     valid_samples: int
     das_confidence_pct: float
     storage_savings_pct: float
-    full_node_bandwidth_kb: float
-    das_bandwidth_kb: float
+    traditional_full_node_kb: float
+    ghostchain_light_client_kb: float
     zk_privacy_mode: bool
-    zk_proofs: list[Receipt]
-    zk_verification_ms: float | None
+    actual_downloaded_bytes: int
+    merkle_verification_ms: float
+    recovery_ms: float
+    surviving_cells: int
+    total_cells: int
+    required_cells: int
 
 
 class Simulation(Model):
     block_id: Hash
+    merkle_root: Hash
+    original_sha256: Hash
+    filename: str | None
     metrics: Metrics
     shard_matrix: list[Shard] = Field(min_length=24, max_length=56)
     nodes_summary: Summary
@@ -96,14 +95,13 @@ class NetworkSimulation(Simulation):
 
 class Sample(Model):
     shard_id: ShardId
-    shard_hex: Annotated[str, Field(pattern=r'^(?:[0-9a-f]{2})+$')]
-    expected_commitment: Hash
-    zk_proof_hex: ProofHex | None
-    zk_public_key_hex: Hash | None
+    cell_index: int
+    cell_hex: str
+    merkle_proof: list[Hash]
     simulated_tamper: bool
 
 
 class SampleResponse(Model):
     block_id: Hash
-    commitment_prefix_template: Literal['GHOSTCHAIN_KZG_SHARD_{shard_id}:']
-    samples: list[Sample] = Field(min_length=1, max_length=30)
+    merkle_root: Hash
+    samples: list[Sample] = Field(max_length=30)

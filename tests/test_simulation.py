@@ -1,5 +1,7 @@
+import base64
 import hashlib
 import json
+import math
 import random
 import socket
 import threading
@@ -14,7 +16,7 @@ import reedsolo
 import uvicorn
 from jsonschema import Draft202012Validator
 
-from backend import codec, proof
+from backend import codec, merkle
 from backend.app import create_app
 from backend.models import SampleResponse, Settings, Simulation
 from backend.simulator import expansion, placement, simulate
@@ -44,8 +46,8 @@ def api():
                 except HTTPError as error:
                     response = error
                 with response:
-                    raw = response.read().decode()
-                    body = json.loads(raw) if 'application/json' in response.headers.get('Content-Type', '') else raw
+                    raw = response.read()
+                    body = json.loads(raw) if 'application/json' in response.headers.get('Content-Type', '') else raw if 'application/octet-stream' in response.headers.get('Content-Type', '') else raw.decode()
                     return response.status, body, response.headers
 
             yield call
@@ -84,14 +86,20 @@ def test_codec_against_reedsolo(n):
     assert codec.recover(dict(enumerate(shards[:15])), n) is None
 
 
+def test_grid_repairs_erasures_along_both_axes():
+    payload = random.Random(7).randbytes(32771)
+    grid = codec.encode_grid(payload, 24)
+    surviving = {i: (None, *cells[1:]) for i, cells in enumerate(grid) if i >= 8}
+    assert codec.recover_grid(surviving, len(grid), len(payload)) == payload
+
+
 def test_byte_exact_at_40_percent_dropout():
-    payload = random.Random(432).randbytes(128 * 1024)
-    result, block = simulate(Settings(block_size_kb=128, dropout_pct=40), random.Random(7), payload)
-    available = {s.shard_id: block.shards[s.shard_id] for s in result.shard_matrix if s.status == 'available'}
-    assert any(i not in available for i in range(16))
-    assert codec.recover(available, len(block.shards)) == payload
+    payload = bytes(range(256)) * 512 + b'odd'
+    result, block = simulate(Settings(dropout_pct=40), random.Random(7), payload)
+    assert len(block.available) < result.metrics.total_shards
+    assert block.recovered == payload
     assert result.metrics.block_recovered
-    assert result.metrics.recovered_sha256 == result.block_id == hashlib.sha256(payload).hexdigest()
+    assert result.metrics.recovered_sha256 == result.original_sha256 == hashlib.sha256(payload).hexdigest()
 
 
 def test_heavy_stress_bounds_and_real_decode(api):
@@ -105,7 +113,7 @@ def test_heavy_stress_bounds_and_real_decode(api):
         m = body['metrics']
         assert code == 200 and m['expansion_factor'] == factor
         assert m['block_recovered'] is result
-        assert m['recovered_sha256'] == (body['block_id'] if result else None)
+        assert m['recovered_sha256'] == (body['original_sha256'] if result else None)
         assert m['verified_shards'] == sum(s['status'] == 'available' for s in body['shard_matrix'])
 
 
@@ -145,45 +153,59 @@ def test_boundaries_and_metrics(api, drop, mal, size, q):
     assert sum(summary.values()) == 100
     m = body['metrics']
     k, n, valid = m['data_shards'], m['total_shards'], m['valid_samples']
-    assert m['full_node_bandwidth_kb'] == size
-    assert m['das_bandwidth_kb'] == valid * (size / k + 96 / 1024)
-    assert m['storage_savings_pct'] == pytest.approx(100 - 2 * n / k)
-    assert m['das_confidence_pct'] == pytest.approx(100 * (1 - ((k - 1) / n) ** q) if valid == q else 0)
-    assert len(m['zk_proofs']) == valid
-    if (drop, mal) == (85, 50):
-        assert valid == 0 and not m['block_recovered'] and m['zk_verification_ms'] == 0
-    if (drop, mal) == (0, 0):
-        assert valid == q and m['block_recovered'] and m['zk_verification_ms'] > 0
+    assert m['traditional_full_node_kb'] == size
+    assert m['ghostchain_light_client_kb'] == m['actual_downloaded_bytes'] / 1024
+    assert m['storage_savings_pct'] == 100 * (1 - m['actual_downloaded_bytes'] / (size * 1024))
+    boundary = (k - 1) / n
+    tail = sum(math.comb(q, i) * boundary**i * (1 - boundary)**(q - i) for i in range(valid, q + 1))
+    assert m['das_confidence_pct'] == pytest.approx(100 * (1 - tail) if valid and m['block_recovered'] else 0)
+    assert m['merkle_verification_ms'] >= 0 and m['recovery_ms'] >= 0
+
+
+def test_measured_transfer_size():
+    sizes = []
+    for queries in (1, 15, 30):
+        m, block = simulate(Settings(sample_queries=queries), random.Random(12), b'a' * 65536)
+        expected = len(block.sample(0, block.available[0][0]).model_dump_json().encode())
+        assert m.metrics.valid_samples == queries
+        assert m.metrics.actual_downloaded_bytes >= expected * queries
+        sizes.append((m.metrics.actual_downloaded_bytes, m.metrics.storage_savings_pct))
+    assert sizes[0][0] < sizes[1][0] < sizes[2][0]
+    assert sizes[0][1] > sizes[1][1] > sizes[2][1]
+
+
+def test_partial_samples_keep_high_confidence():
+    settings = Settings(dropout_pct=40, sample_queries=29)
+    runs = (simulate(settings, random.Random(seed), b'a' * 32768)[0].metrics for seed in range(100))
+    metrics = next(m for m in runs if m.valid_samples == 24)
+    assert metrics.block_recovered
+    assert 99.9 < metrics.das_confidence_pct <= 100
 
 
 @pytest.mark.parametrize('privacy', [True, False])
-def test_latest_samples_and_tamper(api, privacy):
-    _, body, _ = api('/api/simulate', {'zk_privacy_mode': privacy})
-    code, sampled, _ = api('/api/sample-shards?count=5&inject_tamper=true')
-    assert code == 200 and sampled['block_id'] == body['block_id']
-    assert sampled['commitment_prefix_template'] == 'GHOSTCHAIN_KZG_SHARD_{shard_id}:'
-    assert len({s['shard_id'] for s in sampled['samples']}) == 5
-    for idx, s in enumerate(sampled['samples']):
-        i = s['shard_id']
-        data = bytes.fromhex(s['shard_hex'])
-        prefix = f'GHOSTCHAIN_KZG_SHARD_{i}:'.encode()
-        actual = hashlib.sha256(prefix + data).hexdigest()
-        assert s['simulated_tamper'] == (idx == 0) == (actual != s['expected_commitment'])
-        if privacy:
-            context = bytes.fromhex(body['block_id']) + bytes([i]) + bytes.fromhex(s['expected_commitment'])
-            point, receipt = bytes.fromhex(s['zk_public_key_hex']), bytes.fromhex(s['zk_proof_hex'])
-            assert proof.verify(context, point, receipt)
-            assert not proof.verify(context + b'x', point, receipt)
-            assert not proof.verify(context, point, bytes(64))
-            assert (proof.base(proof.witness(data)) == point) == (idx != 0)
-        else:
-            assert s['zk_proof_hex'] is None and s['zk_public_key_hex'] is None
-    _, clean, _ = api('/api/sample-shards?count=30')
-    assert len(clean['samples']) == 30
-    assert len({s['shard_id'] for s in clean['samples'][:24]}) == 24
-    originals = {s['shard_id']: s['shard_hex'] for s in clean['samples']}
-    original = b''.join(bytes.fromhex(originals[i]) for i in range(16))
-    assert hashlib.sha256(original).hexdigest() == body['block_id']
+def test_uploaded_binary_merkle_and_recovery(api, privacy, tmp_path):
+    path = tmp_path / 'demo-poster.png'
+    path.write_bytes((ROOT / 'apps/web/public/project/demo-poster.png').read_bytes())
+    payload = path.read_bytes()
+    request = {'filename': path.name, 'data_base64': base64.b64encode(payload).decode(),
+               'settings': {'dropout_pct': 40, 'zk_privacy_mode': privacy}}
+    status, run, _ = api('/api/upload-block', request)
+    assert status == 200 and run['metrics']['block_recovered']
+    assert run['original_sha256'] == run['metrics']['recovered_sha256'] == hashlib.sha256(payload).hexdigest()
+    assert api('/api/recovered-file?block_id=' + run['block_id'])[1] == payload
+    _, response, _ = api('/api/sample-shards?count=5&inject_tamper=true')
+    for i, sample in enumerate(response['samples']):
+        assert merkle.verify(bytes.fromhex(run['merkle_root']), sample['cell_index'],
+                             bytes.fromhex(sample['cell_hex']),
+                             [bytes.fromhex(x) for x in sample['merkle_proof']]) == (i != 0)
+    _, block = simulate(Settings(zk_privacy_mode=privacy), random.Random(7), payload)
+    encoded = b''.join(cell for row in range(16) for cell in block.available[row][:16])
+    assert encoded.startswith(payload) == (not privacy)
+    assert block.recovered == payload
+    request['settings'].update(dropout_pct=85, malicious_pct=50)
+    _, lost, _ = api('/api/upload-block', request)
+    assert not lost['metrics']['block_recovered']
+    assert api('/api/recovered-file?block_id=' + lost['block_id'])[0] == 404
 
 
 @pytest.mark.parametrize('field,value', [('block_size_kb', 31), ('block_size_kb', 513), ('sample_queries', 0),

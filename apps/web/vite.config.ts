@@ -7,7 +7,7 @@ export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: './',
   server: {
-    proxy: { '^/api/(health|simulate|sample-shards)(?:[/?]|$)': 'http://127.0.0.1:8000' },
+    proxy: { '^/api/(health|simulate|sample-shards|upload-block|recovered-file)(?:[/?]|$)': 'http://127.0.0.1:8000' },
   },
   plugins: [{
     name: 'ghostchain-ai',

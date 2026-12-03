@@ -22,7 +22,7 @@ def _generator(n):
     return tuple(bytes(row) for row in zip(*columns))
 
 
-GENERATORS = {n: _generator(n) for n in (24, 32, 44, 56)}
+generator = lru_cache(maxsize=16)(_generator)
 
 
 def _combine(row, inputs):
@@ -38,12 +38,12 @@ def encode(payload, n):
     if remainder or not size:
         raise ValueError('Expected 16 equally sized nonempty shards')
     data = tuple(payload[i:i + size] for i in range(0, len(payload), size))
-    return data + tuple(_combine(row, data) for row in GENERATORS[n][K:])
+    return data + tuple(_combine(row, data) for row in generator(n)[K:])
 
 
 @lru_cache(maxsize=128)
 def _inverse(n, indices):
-    rows = [bytearray(GENERATORS[n][idx] + bytes(int(i == j) for j in range(K)))
+    rows = [bytearray(generator(n)[idx] + bytes(int(i == j) for j in range(K)))
             for i, idx in enumerate(indices)]
     for i in range(K):
         pivot = next(j for j in range(i, K) if rows[j][i])
@@ -64,3 +64,34 @@ def recover(verified, n):
     inverse = _inverse(n, indices)
     return b''.join(verified[i] if i in verified else _combine(inverse[i], inputs)
                     for i in range(K))
+
+CELL_COLUMNS = K + 1
+
+
+def encode_grid(payload, rows):
+    """Encode rows horizontally, then independently encode every column."""
+    size = (len(payload) + K * K - 1) // (K * K)
+    padded = payload.ljust(size * K * K, b'\x00')
+    data_rows = [encode(padded[i:i + size * K], CELL_COLUMNS)
+                 for i in range(0, len(padded), size * K)]
+    columns = [encode(b''.join(column), rows) for column in zip(*data_rows)]
+    return tuple(zip(*columns))
+
+
+def recover_grid(verified_rows, rows, size):
+    if len(verified_rows) < K:
+        return None
+    repaired_rows = {}
+    for index, cells in verified_rows.items():
+        known = {col: cell for col, cell in enumerate(cells) if cell is not None}
+        if len(known) == K:
+            original = recover(known, CELL_COLUMNS)
+            cells = encode(original, CELL_COLUMNS)
+        repaired_rows[index] = cells
+    columns = [recover({i: cells[col] for i, cells in repaired_rows.items() if cells[col] is not None}, rows)
+               for col in range(K)]
+    if any(column is None for column in columns):
+        return None
+    cell_bytes = len(columns[0]) // K
+    return b''.join(columns[col][row * cell_bytes:(row + 1) * cell_bytes]
+                    for row in range(K) for col in range(K))[:size]

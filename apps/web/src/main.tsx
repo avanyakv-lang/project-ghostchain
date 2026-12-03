@@ -295,8 +295,8 @@ function App() {
             {error && !history.length ? <p className="error">No round data available.</p> :
               <Chart data={history} series={showAdaptive ? strategySeries : strategySeries.slice(1)} x="round" live />}
             <div className="comparison-strip">
-              <span>Adaptive finality <strong>{snapshot?.adaptive.finalityMs != null ? `${snapshot.adaptive.finalityMs} ms` : '—'}</strong></span>
-              <span>Static finality <strong>{snapshot?.baseline.finalityMs != null ? `${snapshot.baseline.finalityMs} ms` : '—'}</strong></span>
+              <span>Adaptive scenario delay <strong>{snapshot?.adaptive.finalityMs != null ? `${snapshot.adaptive.finalityMs} ms` : '—'}</strong></span>
+              <span>Static scenario delay <strong>{snapshot?.baseline.finalityMs != null ? `${snapshot.baseline.finalityMs} ms` : '—'}</strong></span>
             </div>
             <p className="note">The 75% line is a visual reference. Recovery depends on which cells are missing.</p>
           </article>
@@ -411,7 +411,7 @@ function Benchmarks({ ready, customBlock }: { ready: boolean, customBlock: boole
         <Chart height={240} data={pairs.map(({ faults, adaptive, baseline, static4 }) => ({ faults: `${faults}%`, adaptive: adaptive.recoveryPct, static: baseline.recoveryPct, static4: static4.recoveryPct }))} series={benchmarkSeries} x="faults" />
       </article>
       <article className="panel">
-        <PanelTitle icon={<Activity size={20} />} title="Deadline-capped finality" detail="Mean simulated time to decode, with failed trials scored at 300 ms." />
+        <PanelTitle icon={<Activity size={20} />} title="Deadline-capped scenario delay" detail="Configured delay for successful rounds and the protocol deadline for failed rounds." />
         <ChartLegend series={benchmarkSeries} />
         <Chart height={240} data={pairs.map(({ faults, adaptive, baseline, static4 }) => ({ faults: `${faults}%`, adaptive: adaptive.cappedFinalityMs, static: baseline.cappedFinalityMs, static4: static4.cappedFinalityMs }))} series={benchmarkSeries} x="faults" yUnit=" ms" domain={[0, 300]} />
       </article>
@@ -426,7 +426,6 @@ function Benchmarks({ ready, customBlock }: { ready: boolean, customBlock: boole
         </tr>)}</tbody></table></div>
       <p className="note">¹ Mean among successful trials. Traffic includes the header and responses received.</p>
       <p className="note">Combined stress uses seeded random node faults, full first-quadrant withholding, a 280 ms latency spike and a 300 ms deadline. The sweep measures these conditions, with no worst-case adversary claim.</p>
-      <p className="note">At 10% faults under combined stress, adaptive finality was 216 ms versus 209 ms for static 2×. Compare recovery and storage against both fixed baselines.</p>
     </article>
     <WasmBenchmark network={network} verifier={verifier} ready={ready && !customBlock} />
     {customBlock && <p className="note">Produce a demo block to run prepared-fixture timing.</p>}

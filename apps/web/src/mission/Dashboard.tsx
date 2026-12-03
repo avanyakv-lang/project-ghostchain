@@ -52,20 +52,20 @@ export function Kpis({ run }: { run: DashboardRun }) {
       icon: Fingerprint,
       tone: 'cyan',
       value: fmt(m.das_confidence_pct, 2) + '%',
-      detail: m.valid_samples + ' / ' + m.sample_queries + ' samples passed',
+      detail: m.valid_samples + ' / ' + m.sample_queries + ' cell samples passed',
       meter: m.das_confidence_pct / 100,
     },
     {
-      label: 'Storage saved',
+      label: 'Light-client storage saved',
       icon: Database,
       tone: 'violet',
       value: fmt(m.storage_savings_pct, 2) + '%',
       detail:
-        fmt(m.das_bandwidth_kb, 2) +
+        fmt(m.ghostchain_light_client_kb, 2) +
         ' KB light / ' +
-        m.full_node_bandwidth_kb +
+        m.traditional_full_node_kb +
         ' KB full',
-      meter: m.storage_savings_pct / 100,
+      meter: Math.max(0, m.storage_savings_pct / 100),
     },
     {
       label: 'Adaptive & security',
@@ -91,7 +91,7 @@ export function Kpis({ run }: { run: DashboardRun }) {
               <span
                 className={'zk-badge ' + (m.zk_privacy_mode ? 'enabled' : '')}
               >
-                ZK-DAS {m.zk_privacy_mode ? 'ACTIVE' : 'OFF'}
+                AES-GCM {m.zk_privacy_mode ? 'ACTIVE' : 'OFF'}
               </span>
             )}
           </div>
@@ -197,7 +197,7 @@ export function Controls({
             }
           />
           <Switch
-            label="ZK-DAS Privacy Mode"
+            label="Encrypted Blind Sampling (AES-256-GCM)"
             on={settings.zk_privacy_mode}
             change={() =>
               change({
@@ -217,8 +217,8 @@ export function Controls({
 }
 function Bandwidth({ m }: { m: Metrics }) {
   const data = [
-    { name: 'Full node', kb: m.full_node_bandwidth_kb },
-    { name: 'Light client', kb: m.das_bandwidth_kb },
+    { name: 'Full node', kb: m.traditional_full_node_kb },
+    { name: 'Light client', kb: m.ghostchain_light_client_kb },
   ]
   return (
     <section className="panel">
@@ -296,7 +296,7 @@ function Audit({ run }: { run: DashboardRun }) {
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           >
-            {['ALL', 'SLASH', 'ZK', 'ADAPTIVE', 'INFO'].map((v) => (
+            {['ALL', 'SLASH', 'ADAPTIVE', 'INFO'].map((v) => (
               <option key={v}>{v}</option>
             ))}
           </select>

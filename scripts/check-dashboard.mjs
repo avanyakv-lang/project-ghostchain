@@ -38,7 +38,7 @@ try {
     server: {
       host: '127.0.0.1',
       port: 0,
-      proxy: { '^/api/(health|simulate|sample-shards)(?:[/?]|$)': backend },
+      proxy: { '^/api/(health|simulate|sample-shards|upload-block|recovered-file)(?:[/?]|$)': backend },
     },
   })
   await server.listen()
@@ -58,6 +58,28 @@ try {
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' })
   await page.getByText('RECOVERED', { exact: true }).waitFor()
   await page.getByText('ONLINE · 100 NODES', { exact: true }).waitFor()
+  const queries = page.getByRole('slider', { name: 'DAS sample queries' })
+  assert.equal(await queries.inputValue(), '15')
+  await page.getByRole('slider', { name: 'Block size' }).press('End')
+  await page.waitForFunction(() => document.querySelector('.chart-wrap')?.textContent.includes('512 KB'))
+  const before = await page.locator('.chart-label .cyan-text').textContent()
+  await queries.press('End')
+  await page.waitForFunction(previous => document.querySelector('.chart-label .cyan-text')?.textContent !== previous, before)
+  await page.getByRole('button', { name: /Healthy Network/ }).click()
+  assert.equal(await queries.inputValue(), '15')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'judge.txt', mimeType: 'text/plain', buffer: Buffer.from('GHOSTCHAIN file recovery\n'.repeat(1024)),
+  })
+  await page.getByText(/Reconstructed SHA-256 verified/).waitFor()
+  await page.getByRole('switch', { name: 'Encrypted Blind Sampling (AES-256-GCM)' }).click()
+  await page.getByText(/Reconstructed SHA-256 verified/).waitFor()
+  await page.getByRole('slider', { name: 'Node dropout' }).press('End')
+  await page.getByRole('slider', { name: 'Malicious nodes' }).press('End')
+  await page.getByText('DATA LOST · file unrecoverable', { exact: true }).waitFor()
+  assert.equal(await page.getByRole('link', {name: /Download recovered-/}).count(), 0)
+  await page.getByRole('button', { name: 'Use generated block' }).click()
+  await page.getByRole('button', { name: /Healthy Network/ }).click()
+  await page.getByText('RECOVERED', { exact: true }).waitFor()
   assert.equal(await page.locator('[data-node]').count(), 100)
   assert.equal(await page.locator('.economics tbody tr').count(), 10)
   await page.evaluate(() => document.fonts.ready)
@@ -97,10 +119,11 @@ try {
     ['Sybil Poisoning Attack', 20, 35],
     ['Static Collapse', 60, 15],
   ]) {
-    const response = page.waitForResponse(
-      (r) =>
-        r.url().includes('/api/simulate') && r.request().method() === 'POST',
-    )
+    const response = page.waitForResponse((r) => {
+      if (!r.url().includes('/api/simulate') || r.request().method() !== 'POST') return false
+      const settings = r.request().postDataJSON()
+      return settings.dropout_pct === drop && settings.malicious_pct === mal
+    })
     await page.getByRole('button', { name: new RegExp(label) }).click()
     const result = await (await response).json()
     assert.equal(result.nodes_summary.offline, drop)
@@ -155,7 +178,7 @@ try {
   assert.equal(await page.locator('[data-node]').count(), 0)
   assert.deepEqual(errors, [])
   console.log(
-    'Verified 4 presets, 100 nodes, 10 leaderboard entries, static loss → adaptive recovery, 3/5/8 browser samples and tamper detection. Both target viewports passed. Zero console, page or HTTP errors.',
+    'Verified upload, AES-GCM and plaintext recovery, unrecoverable file state, measured bandwidth, four presets, 3/5/8 Merkle samples and tamper detection. Both target viewports passed. Zero console, page or HTTP errors.',
   )
 } finally {
   await browser?.close()

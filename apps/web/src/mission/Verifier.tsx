@@ -9,37 +9,42 @@ import {
 import type { Sample, SampleResponse } from './contract'
 import { fmt, json, pad, PanelHead, Switch } from './shared'
 
-async function verifySample(sample: Sample, template: string) {
-  if (!/^(?:[0-9a-f]{2})+$/.test(sample.shard_hex))
-    throw new Error('Invalid shard byte encoding')
-  const prefix = new TextEncoder().encode(
-    template.replace('{shard_id}', String(sample.shard_id)),
-  )
-  const bytes = new Uint8Array(prefix.length + sample.shard_hex.length / 2)
-  bytes.set(prefix)
-  for (let i = 0; i < sample.shard_hex.length; i += 2)
-    bytes[prefix.length + i / 2] = Number.parseInt(
-      sample.shard_hex.slice(i, i + 2),
-      16,
-    )
+function fromHex(hex: string) {
+  if (!/^(?:[0-9a-f]{2})+$/.test(hex)) throw new Error('Invalid proof encoding')
+  return Uint8Array.from(hex.match(/../g)!, (byte) => Number.parseInt(byte, 16))
+}
+
+async function verifySample(sample: Sample, root: string) {
+  const cell = fromHex(sample.cell_hex)
+  let index = sample.cell_index
+  const leaf = new Uint8Array(5 + cell.length)
+  new DataView(leaf.buffer).setUint32(1, index)
+  leaf.set(cell, 5)
   const start = performance.now()
-  const digest = await window.crypto.subtle.digest('SHA-256', bytes)
-  const computed = Array.from(new Uint8Array(digest), (b) =>
-    b.toString(16).padStart(2, '0'),
-  ).join('')
-  return {
-    sample,
-    computed,
-    ms: performance.now() - start,
-    valid: computed === sample.expected_commitment,
+  const sha = async (bytes: Uint8Array<ArrayBuffer>) =>
+    new Uint8Array(await window.crypto.subtle.digest('SHA-256', bytes))
+  let digest = await sha(leaf)
+  for (const hex of sample.merkle_proof) {
+    const sibling = fromHex(hex)
+    if (sibling.length !== 32) throw new Error('Invalid Merkle sibling length')
+    const branch = new Uint8Array(65)
+    branch[0] = 1
+    branch.set(index % 2 ? sibling : digest, 1)
+    branch.set(index % 2 ? digest : sibling, 33)
+    digest = await sha(branch)
+    index = Math.floor(index / 2)
   }
+  const computed = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')
+  return { sample, computed, ms: performance.now() - start, valid: computed === root }
 }
 type Check = Awaited<ReturnType<typeof verifySample>>
 export function Verifier({
   blockId,
+  merkleRoot,
   pending,
 }: {
   blockId: string | undefined
+  merkleRoot: string | undefined
   pending: boolean
 }) {
   const [count, setCount] = useState(5),
@@ -51,18 +56,18 @@ export function Verifier({
       block: string
     } | null>(null),
     [error, setError] = useState('')
-  const key = [blockId, count, tamper, nonce].join('/')
+  const key = [blockId, merkleRoot, count, tamper, nonce].join('/')
   useEffect(() => {
     const controller = new AbortController()
     setError('')
-    if (!blockId || pending) return
+    if (!blockId || !merkleRoot || pending) return
     async function run() {
       try {
         const r = await json<SampleResponse>(
           '/api/sample-shards?count=' + count + '&inject_tamper=' + tamper,
           { signal: controller.signal },
         )
-        if (r.block_id !== blockId)
+        if (r.block_id !== blockId || r.merkle_root !== merkleRoot)
           throw new Error(
             'Another simulation published a newer block. Run a preset to synchronize.',
           )
@@ -70,9 +75,10 @@ export function Verifier({
           throw new Error(
             'Open this dashboard on localhost or HTTPS to enable Web Crypto.',
           )
+        if (!r.samples.length) throw new Error('No verified cells available on the network.')
         const checks: Check[] = []
         for (const sample of r.samples)
-          checks.push(await verifySample(sample, r.commitment_prefix_template))
+          checks.push(await verifySample(sample, merkleRoot!))
         if (!controller.signal.aborted)
           setReport({ key, checks, block: r.block_id })
       } catch (e) {
@@ -81,7 +87,7 @@ export function Verifier({
     }
     void run()
     return () => controller.abort()
-  }, [key, pending, blockId, count, tamper])
+  }, [key, pending, blockId, merkleRoot, count, tamper])
   const checks = !pending && report?.key === key ? report.checks : null
   const valid = checks?.every((c) => c.valid)
   return (
@@ -160,7 +166,7 @@ export function Verifier({
             {checks.map(({ sample, computed, ms, valid }, i) => (
               <details key={key + i} open={i === 0}>
                 <summary>
-                  <span>Shard {pad(sample.shard_id)}</span>
+                  <span>Cell {pad(sample.cell_index)}</span>
                   <b className={valid ? 'green-text' : 'red-text'}>
                     {valid ? 'VALID' : 'MISMATCH'}
                   </b>
@@ -168,13 +174,9 @@ export function Verifier({
                 </summary>
                 <dl>
                   {[
-                    ['Expected commitment', sample.expected_commitment],
-                    ['Browser SHA-256', computed],
-                    [
-                      'Producer ZK proof · Schnorr',
-                      sample.zk_proof_hex ?? 'Privacy mode off',
-                    ],
-                    ['Producer public key', sample.zk_public_key_hex ?? '—'],
+                    ['Committed Merkle root', merkleRoot ?? ''],
+                    ['Browser-computed root', computed],
+                    ['Merkle siblings', sample.merkle_proof.join(' ')],
                     ['Injected tamper', String(sample.simulated_tamper)],
                   ].map(([k, v]) => (
                     <div key={k}>

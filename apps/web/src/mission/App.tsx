@@ -18,11 +18,14 @@ import type { DashboardRun } from './shared'
 import { Dashboard } from './Dashboard'
 import { Globe } from './Orbit'
 import { Verifier } from './Verifier'
+import { BlockFile } from './BlockFile'
 import { json } from './shared'
 
+const DEFAULT_SAMPLE_QUERIES = 15
 const presets = [
   {
     label: 'Healthy Network',
+    sample_queries: DEFAULT_SAMPLE_QUERIES,
     dropout_pct: 5,
     malicious_pct: 0,
     adaptive_mode: true,
@@ -31,6 +34,7 @@ const presets = [
   },
   {
     label: '50% Node Nuke',
+    sample_queries: undefined,
     dropout_pct: 50,
     malicious_pct: 5,
     adaptive_mode: true,
@@ -39,6 +43,7 @@ const presets = [
   },
   {
     label: 'Sybil Poisoning Attack',
+    sample_queries: undefined,
     dropout_pct: 20,
     malicious_pct: 35,
     adaptive_mode: true,
@@ -47,6 +52,7 @@ const presets = [
   },
   {
     label: 'Static Collapse → Adaptive Heal',
+    sample_queries: undefined,
     dropout_pct: 60,
     malicious_pct: 15,
     adaptive_mode: false,
@@ -58,13 +64,15 @@ const initial: Settings = {
   block_size_kb: 64,
   dropout_pct: 5,
   malicious_pct: 0,
-  sample_queries: 5,
+  sample_queries: DEFAULT_SAMPLE_QUERIES,
   adaptive_mode: true,
   zk_privacy_mode: true,
 }
 function App() {
   const [tab, setTab] = useState<'chaos' | 'client'>('chaos'),
     [settings, setSettings] = useState(initial)
+  const upload = useRef<{ file: File; data_base64: string } | null>(null)
+  const [file, setFile] = useState<File | null>(null)
   const [run, setRun] = useState<DashboardRun | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(true)
@@ -88,11 +96,14 @@ function App() {
       pending.current = null
       try {
         const response = await json<DashboardRun>(
-          '/api/simulate?include_nodes=true',
+          upload.current ? '/api/upload-block' : '/api/simulate?include_nodes=true',
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(next),
+            body: JSON.stringify(upload.current ? {
+              settings: next, filename: upload.current.file.name,
+              data_base64: upload.current.data_base64,
+            } : next),
           },
         )
         if (version.current === id) {
@@ -241,6 +252,7 @@ function App() {
             {presets.map(
               ({
                 label,
+                sample_queries,
                 dropout_pct,
                 malicious_pct,
                 adaptive_mode,
@@ -250,6 +262,7 @@ function App() {
                 const active =
                   settings.dropout_pct === dropout_pct &&
                   settings.malicious_pct === malicious_pct &&
+                  (sample_queries === undefined || settings.sample_queries === sample_queries) &&
                   settings.adaptive_mode === adaptive_mode &&
                   settings.zk_privacy_mode
                 return (
@@ -263,6 +276,7 @@ function App() {
                           ...settings,
                           dropout_pct,
                           malicious_pct,
+                          sample_queries: sample_queries ?? settings.sample_queries,
                           adaptive_mode,
                           zk_privacy_mode: true,
                         },
@@ -295,6 +309,22 @@ function App() {
             </button>
           </div>
         )}
+        {chaos && <BlockFile file={file} run={busy ? null : run} select={async (selected) => {
+          if (selected && (selected.size === 0 || selected.size > 512 * 1024)) {
+            setError('Select a nonempty file up to 512 KB.')
+            return
+          }
+          if (selected) {
+            const bytes = new Uint8Array(await selected.arrayBuffer())
+            let binary = ''
+            for (const byte of bytes) binary += String.fromCharCode(byte)
+            upload.current = { file: selected, data_base64: btoa(binary) }
+          } else {
+            upload.current = null
+          }
+          setFile(selected)
+          schedule(requested.current, 0)
+        }} />}
         {chaos ? (
           <Dashboard
             run={run}
@@ -304,7 +334,7 @@ function App() {
             busy={busy}
           />
         ) : (
-          <Verifier blockId={run?.block_id} pending={busy} />
+          <Verifier blockId={run?.block_id} merkleRoot={run?.merkle_root} pending={busy} />
         )}
       </main>
     </>

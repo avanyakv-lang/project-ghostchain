@@ -45,17 +45,13 @@ export function makeNetwork(seed: number, controls: Controls): Network {
     controls,
     nodes: Array.from({ length: NODE_COUNT }, (_, id) => {
       const faultRank = order.get(id)!
-      const delay = 20 + random() * 58 + (0.2 + random() * 1.05) * controls.latency
+      const delay = controls.latency
       let status: NodeStatus = 'honest'
       if (faultRank < controls.faults) status = faultRank % 4 === 0 ? 'offline' : 'withholding'
-      else if (delay + 20 > DEADLINE_MS) status = 'delayed'
+      else if (delay > DEADLINE_MS) status = 'delayed'
       return { id, status, slots: 0, delay }
     }),
   }
-}
-
-function countableRecovery(arrival: Float32Array, threshold: number): boolean {
-  return repairMask(Uint8Array.from(arrival, ms => Number(ms <= threshold)), K).recovered
 }
 
 export function place(network: Network, factor: number, keepAssignments = false, measureFinality = true): Placement {
@@ -87,7 +83,7 @@ export function place(network: Network, factor: number, keepAssignments = false,
         dropout++
         continue
       }
-      const delay = node.delay + mix32(cellSeed ^ Math.imul(id + 1, 0x27d4eb2d)) % 49
+      const delay = node.delay
       if (delay > DEADLINE_MS) timeout++
       else if (!embargoed && delay < arrival[index]) arrival[index] = delay
     }
@@ -95,17 +91,8 @@ export function place(network: Network, factor: number, keepAssignments = false,
   }
   const mask = Uint8Array.from(arrival, ms => Number(ms <= DEADLINE_MS))
   const repair = repairMask(mask.slice(), K)
-  let finalityMs: number | null = null
-  if (repair.recovered && measureFinality) {
-    let low = 0
-    let high = DEADLINE_MS
-    while (high - low > 4) {
-      const middle = (low + high) / 2
-      if (countableRecovery(arrival, middle)) high = middle
-      else low = middle
-    }
-    finalityMs = Math.ceil(high)
-  }
+  // This historical sweep reports the explicitly injected scenario delay.
+  const finalityMs = repair.recovered && measureFinality ? controls.latency : null
   return {
     factor, recovered: repair.recovered, reachable, repaired: repair.repairedCells, finalityMs,
     storagePercent: placements * SHARD_BYTES / NODE_COUNT / BLOCK_BYTES * 100,

@@ -2,7 +2,7 @@
 
 export interface Event {
   timestamp: string
-  level: 'INFO' | 'ZK' | 'ADAPTIVE' | 'SLASH'
+  level: 'INFO' | 'ADAPTIVE' | 'SLASH'
   node_id: number | null
   shard_id: number | null
   message: string
@@ -23,11 +23,15 @@ export interface Metrics {
   valid_samples: number
   das_confidence_pct: number
   storage_savings_pct: number
-  full_node_bandwidth_kb: number
-  das_bandwidth_kb: number
+  traditional_full_node_kb: number
+  ghostchain_light_client_kb: number
   zk_privacy_mode: boolean
-  zk_proofs: Receipt[]
-  zk_verification_ms: number | null
+  actual_downloaded_bytes: number
+  merkle_verification_ms: number
+  recovery_ms: number
+  surviving_cells: number
+  total_cells: number
+  required_cells: number
 }
 
 export interface Node {
@@ -36,13 +40,6 @@ export interface Node {
   stake: number
   rewards: number
   slashed_amount: number
-}
-
-export interface Receipt {
-  shard_id: number
-  expected_commitment: string
-  zk_public_key_hex: string
-  zk_proof_hex: string
 }
 
 export interface Shard {
@@ -59,6 +56,9 @@ export interface Summary {
 
 export interface NetworkSimulation {
   block_id: string
+  merkle_root: string
+  original_sha256: string
+  filename: string | null
   metrics: Metrics
   shard_matrix: Shard[]
   nodes_summary: Summary
@@ -69,16 +69,15 @@ export interface NetworkSimulation {
 
 export interface Sample {
   shard_id: number
-  shard_hex: string
-  expected_commitment: string
-  zk_proof_hex: string | null
-  zk_public_key_hex: string | null
+  cell_index: number
+  cell_hex: string
+  merkle_proof: string[]
   simulated_tamper: boolean
 }
 
 export interface SampleResponse {
   block_id: string
-  commitment_prefix_template: 'GHOSTCHAIN_KZG_SHARD_{shard_id}:'
+  merkle_root: string
   samples: Sample[]
 }
 
