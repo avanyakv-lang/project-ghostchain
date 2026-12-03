@@ -61,9 +61,9 @@ export function Kpis({ run }: { run: DashboardRun }) {
       tone: 'violet',
       value: fmt(m.storage_savings_pct, 2) + '%',
       detail:
-        fmt(m.ghostchain_light_client_kb, 2) +
+        fmt(m.ghostchain_light_client_kb, 10) +
         ' KB light / ' +
-        m.traditional_full_node_kb +
+        fmt(m.traditional_full_node_kb, 10) +
         ' KB full',
       meter: Math.max(0, m.storage_savings_pct / 100),
     },
@@ -230,7 +230,7 @@ function Bandwidth({ m }: { m: Metrics }) {
       <div className="chart-wrap">
         <div className="chart-label">
           <span>Traditional full node</span>
-          <b>{fmt(data[0].kb, 2)} KB</b>
+          <b>{fmt(data[0].kb, 10)} KB</b>
         </div>
         <div
           className="chart-bars"
@@ -274,7 +274,7 @@ function Bandwidth({ m }: { m: Metrics }) {
         </div>
         <div className="chart-label">
           <span>GHOSTCHAIN light client</span>
-          <b className="cyan-text">{fmt(data[1].kb, 2)} KB</b>
+          <b className="cyan-text">{fmt(data[1].kb, 10)} KB</b>
         </div>
       </div>
     </section>

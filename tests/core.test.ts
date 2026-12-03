@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { DasContextJs } from '@crate-crypto/node-eth-kzg'
+import { loadKZG } from 'kzg-wasm'
 import { AUDIT_REWARD, AUDIT_SLASH, incentiveReturns, runAudit } from '@ghostchain/core/audit'
-import { unhex } from '@ghostchain/core/bytes'
 import { decodeProofBook, openShard, verifyOpenings } from '@ghostchain/core/commit'
 import { detectionConfidence, sampleIndices, sessionBytes } from '@ghostchain/core/das'
 import { ProductCode, repairMask } from '@ghostchain/core/erasure'
@@ -92,12 +91,7 @@ test('real KZG accepts honest data and rejects altered bytes, coordinates and wi
   const seed = DEMO_BLOCKS[0]
   const raw = readFileSync(new URL(`../apps/web/public/blocks/${seed}.bin`, import.meta.url))
   const book = decodeProofBook(new Uint8Array(raw).buffer, seed)
-  const kzg = DasContextJs.create({ usePrecomp: false })
-  const adapter = {
-    verifyCellKZGProofBatch(commitments: string[], indices: number[], cells: string[], proofs: string[]) {
-      return kzg.verifyCellKzgProofBatch(commitments.map(unhex), indices, cells.map(unhex), proofs.map(unhex))
-    },
-  }
+  const adapter = await loadKZG()
   const encoded = new ProductCode(K).encode(seededBytes(BLOCK_BYTES, seed))
   const openings = await Promise.all([0, 19, 1234, 5000, 16383].map(index => openShard(index, encoded, book)))
   const commitments = book.rows.map(row => row.commitment)

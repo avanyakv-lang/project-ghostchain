@@ -1,20 +1,34 @@
 # GHOSTCHAIN
 
-GHOSTCHAIN is a coded-storage simulator demonstrating Reed–Solomon recovery, KZG data availability sampling, adaptive replication, and commit–reveal storage audits.
+GHOSTCHAIN is a coded-storage simulator demonstrating real file recovery, Merkle-verified data availability sampling, and adaptive redundancy.
 
 ## Mission Control
 
-On Windows, double-click **start.bat** from the extracted repository. It starts FastAPI on port 8000 and Vite on port 5173, then opens the dashboard. The launcher uses the project or workspace Python environment. A fresh checkout needs Python 3.12 and Node.js 22.12+ with npm. An already running API is reused when it supports file uploads. Stop an older backend on port 8000 before launching the upgraded server.
+On Windows, double-click **start.bat** from the extracted repository. It starts FastAPI on port 8000 and Vite on port 5173, then opens the dashboard. The launcher uses the project or workspace Python environment. A fresh checkout needs Python 3.12 and Node.js 22.12+ with npm. An already running API is reused when it supports file uploads. Stop an older backend on port 8000 before launching the upgraded server. If port 5173 is occupied, set `GHOSTCHAIN_WEB_PORT` to a free port before starting the launcher.
 
 For manual startup, follow [the FastAPI instructions](BACKEND.md), then run `npm install` and `npm run dev` from the repository root. Open [Mission Control](http://127.0.0.1:5173/).
 
-1. Select **Static Collapse → Adaptive Heal** and observe **DATA LOST**.
-2. Enable **Adaptive Redundancy Scaling** to recover the block. Inspect the surviving shards, audit events and stake changes.
-3. Open **Browser Light Client**. Enable **Inject Malicious Tampered Shard** to see the browser-computed hash differ from the producer commitment.
+### Judge demo presets
 
-The dashboard requests `POST /api/simulate?include_nodes=true` for all 100 node records. The original response remains the default. Browser receipts verify Merkle paths with Web Crypto. Upload a file to compare original and recovered bytes. Encrypted Blind Sampling applies AES-256-GCM before coding.
+| Preset | Dropout | Malicious nodes | Adaptive scaling |
+| --- | ---: | ---: | --- |
+| Healthy Network | 5% | 0% | On |
+| 50% Node Nuke | 50% | 5% | On |
+| Sybil Poisoning Attack | 20% | 35% | On |
+| Static Collapse → Adaptive Heal | 60% | 15% | Off |
 
-Run `npm run build`, `npm run check` and `npm test` to verify the TypeScript project. For the browser regression check, set `GHOSTCHAIN_PYTHON` to the backend Python executable and run `node scripts/check-dashboard.mjs` with Chrome installed. This starts isolated servers and exercises the presets, viewport layouts and hash checks.
+Each preset enables Encrypted Blind Sampling. Healthy Network also resets the sample count to 15. For the recovery demo, select **Static Collapse → Adaptive Heal**, observe **DATA LOST**, and turn on **Adaptive Redundancy Scaling**. For the file demo, upload a TXT or PNG up to 512 KB, set dropout to 40% and malicious nodes to 0%, then download the verified reconstruction. In **Browser Light Client**, switch on **Inject Malicious Tampered Shard** to compare the committed and browser-computed roots.
+
+### What the dashboard verifies
+
+- **Reed–Solomon.** The backend divides the actual payload into a 16 × 16 data grid, then encodes parity across rows and columns. Recovery reconstructs the payload, checks it byte for byte, and reports original and reconstructed SHA-256 hashes. Blind sampling applies AES-256-GCM before encoding and authenticates the decrypted result after reconstruction.
+- **Merkle proofs.** SHA-256 commits to every indexed data and parity cell. The browser uses Web Crypto to hash the received bytes and sibling path against the root from the simulation response.
+- **DAS confidence.** For a recovered block with verified samples, confidence is one minus the binomial probability of seeing at least that many verified samples at the unrecoverable boundary of 15 good rows.
+- **Bandwidth and savings.** The light client counts the actual serialized cell and proof records, while the full-node figure is the original payload length. Both divide byte counts by 1,024. Storage saved is `(1 − light KB / full KB) × 100`. The subtitle shows the exact KB values and the percentage rounds to two decimal places. HTTP framing is outside this measurement.
+
+### Verification
+
+Run `python -m pytest -q` with the backend test requirements installed. Run `npm run build`, `npm run check` and `npm test` for the frontend and TypeScript suite. Set `GHOSTCHAIN_PYTHON` to the backend Python executable if it is outside the active environment, then run `npm run rehearse` with Chrome installed. The rehearsal starts local servers and saves screenshots to `reports/rehearsal`. Set `GHOSTCHAIN_REHEARSAL_URL=http://127.0.0.1:5173/` to rehearse against a dashboard launched with `start.bat`.
 
 ## Architecture
 
