@@ -2,5 +2,11 @@
   "framework": "vite",
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/:path((?!assist(?:/|$)).*)",
+      "destination": "https://project-ghostchain.onrender.com/api/:path"
+    }
+  ]
 }

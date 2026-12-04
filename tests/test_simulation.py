@@ -58,18 +58,22 @@ def api():
 
 
 def test_health_and_startup(api):
-    code, body, headers = api('/api/health', headers={'Origin': 'https://judge.example'})
+    code, body, headers = api('/api/health', headers={'Origin': 'https://project-ghostchain.vercel.app'})
     assert (code, body) == (200, {'status': 'online', 'nodes': 100})
-    assert headers['Access-Control-Allow-Origin'] == '*'
+    assert headers['Access-Control-Allow-Origin'] == 'https://project-ghostchain.vercel.app'
     assert api('/api/sample-shards')[0] == 409
 
 
 @pytest.mark.parametrize('path,method', [('/api/health', 'GET'), ('/api/simulate', 'POST'), ('/api/sample-shards', 'GET')])
-def test_cors_preflight(api, path, method):
+@pytest.mark.parametrize('origin', ['https://project-ghostchain.vercel.app',
+                                    'https://project-ghostchain-git-main-team.vercel.app',
+                                    'http://localhost:5173', 'http://127.0.0.1:53173',
+                                    'http://[::1]:5173'])
+def test_cors_preflight(api, path, method, origin):
     code, _, headers = api(path, method='OPTIONS', headers={
-        'Origin': 'https://judge.example', 'Access-Control-Request-Method': method,
+        'Origin': origin, 'Access-Control-Request-Method': method,
         'Access-Control-Request-Headers': 'content-type'})
-    assert code == 200 and headers['Access-Control-Allow-Origin'] == '*'
+    assert code == 200 and headers['Access-Control-Allow-Origin'] == origin
 
 
 @pytest.mark.parametrize('n', [24, 32, 44, 56])

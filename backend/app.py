@@ -1,5 +1,7 @@
 import base64
 import binascii
+import sys
+from pathlib import Path
 from threading import Lock
 
 from fastapi import FastAPI, HTTPException, Query
@@ -8,8 +10,12 @@ from pydantic import BaseModel, Field
 
 from fastapi.middleware.cors import CORSMiddleware
 
-from .models import NetworkSimulation, SampleResponse, Settings, Simulation
-from .simulator import Block, sample_shards, simulate
+# Direct app:app launches import this file without its backend package context.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from backend.models import NetworkSimulation, SampleResponse, Settings, Simulation
+from backend.simulator import Block, sample_shards, simulate
 
 
 class Upload(BaseModel):
@@ -20,7 +26,16 @@ class Upload(BaseModel):
 
 def create_app():
     api = FastAPI(title='GHOSTCHAIN Local API', version='2.0.0')
-    api.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
+    api.add_middleware(
+        CORSMiddleware,
+        allow_origins=['https://project-ghostchain.vercel.app'],
+        allow_origin_regex=(
+            r'(?:https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?'
+            r'|https://project-ghostchain-[a-z0-9-]+\.vercel\.app)'
+        ),
+        allow_methods=['GET', 'POST'],
+        allow_headers=['Content-Type'],
+    )
     latest: Block | None = None
     lock = Lock()
 
