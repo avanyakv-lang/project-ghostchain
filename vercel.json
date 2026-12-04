@@ -5,8 +5,24 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/:path((?!assist(?:/|$)).*)",
-      "destination": "https://project-ghostchain.onrender.com/api/:path"
+      "source": "/api/health",
+      "destination": "https://project-ghostchain.onrender.com/api/health"
+    },
+    {
+      "source": "/api/simulate",
+      "destination": "https://project-ghostchain.onrender.com/api/simulate"
+    },
+    {
+      "source": "/api/sample-shards",
+      "destination": "https://project-ghostchain.onrender.com/api/sample-shards"
+    },
+    {
+      "source": "/api/upload-block",
+      "destination": "https://project-ghostchain.onrender.com/api/upload-block"
+    },
+    {
+      "source": "/api/recovered-file",
+      "destination": "https://project-ghostchain.onrender.com/api/recovered-file"
     }
   ]
 }
