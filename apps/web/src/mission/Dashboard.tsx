@@ -56,7 +56,7 @@ export function Kpis({ run }: { run: DashboardRun }) {
       meter: m.das_confidence_pct / 100,
     },
     {
-      label: 'Light-client storage saved',
+      label: 'Sampling bandwidth saved',
       icon: Database,
       tone: 'violet',
       value: fmt(m.storage_savings_pct, 2) + '%',
@@ -71,8 +71,8 @@ export function Kpis({ run }: { run: DashboardRun }) {
       label: 'Adaptive & security',
       icon: Boxes,
       tone: 'amber',
-      value: fmt(m.expansion_factor, 2) + '×',
-      detail: (slashed === null ? '—' : fmt(slashed)) + ' tokens slashed',
+      value: fmt(m.expansion_factor, 2) + '× target',
+      detail: fmt(m.stored_cell_overhead, 2) + '× encoded grid · ' + (slashed === null ? '—' : fmt(slashed)) + ' tokens slashed',
       meter: m.expansion_factor / 3.5,
     },
   ]

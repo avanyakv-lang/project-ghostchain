@@ -136,11 +136,11 @@ export function Verifier({
             {valid ? <ShieldCheck /> : <ShieldAlert />}
             <div>
               <strong>
-                {valid ? 'ALL SHARDS VERIFIED' : 'TAMPERING CAUGHT IN BROWSER'}
+                {valid ? 'MERKLE PATHS VALID' : 'TAMPERING CAUGHT IN BROWSER'}
               </strong>
               <p>
                 {checks.filter((c) => c.valid).length} / {checks.length}{' '}
-                commitments matched ·{' '}
+                paths matched the simulator-provided root ·{' '}
                 {fmt(
                   checks.reduce((a, c) => a + c.ms, 0),
                   3,

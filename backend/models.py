@@ -59,6 +59,7 @@ class Metrics(Model):
     replicas_per_shard: Literal[2]
     risk_score: float
     expansion_factor: float
+    stored_cell_overhead: float
     verified_shards: int
     block_recovered: bool
     recovered_sha256: Hash | None

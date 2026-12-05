@@ -16,6 +16,7 @@ export interface Metrics {
   replicas_per_shard: 2
   risk_score: number
   expansion_factor: number
+  stored_cell_overhead: number
   verified_shards: number
   block_recovered: boolean
   recovered_sha256: string | null

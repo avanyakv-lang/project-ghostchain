@@ -193,7 +193,7 @@ function App() {
               Chaos Control Center
             </button>
             <button
-              aria-label="Browser Light Client (Zero-Hardware Verifier)"
+              aria-label="Browser Light Client"
               aria-pressed={!chaos}
               className={!chaos ? 'selected' : ''}
               onClick={() => setTab('client')}

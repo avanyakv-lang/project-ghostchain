@@ -92,6 +92,10 @@
           "title": "Expansion Factor",
           "type": "number"
         },
+        "stored_cell_overhead": {
+          "title": "Stored Cell Overhead",
+          "type": "number"
+        },
         "verified_shards": {
           "title": "Verified Shards",
           "type": "integer"
@@ -173,6 +177,7 @@
         "replicas_per_shard",
         "risk_score",
         "expansion_factor",
+        "stored_cell_overhead",
         "verified_shards",
         "block_recovered",
         "recovered_sha256",

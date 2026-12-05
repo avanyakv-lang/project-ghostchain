@@ -231,3 +231,9 @@ def test_schema_files_match_and_validate_live_responses(api):
         assert code == 200
         Draft202012Validator(schema).validate(body)
     assert api('/api/sample-shards?count=0')[0] == 422
+
+@pytest.mark.parametrize('size', [32, 127, 512])
+def test_stored_cell_overhead(size):
+    metrics = simulate(Settings(block_size_kb=size), random.Random(1))[0].metrics
+    assert metrics.expansion_factor == 1.5
+    assert metrics.stored_cell_overhead == (metrics.total_shards * codec.CELL_COLUMNS) / (codec.K * codec.K)

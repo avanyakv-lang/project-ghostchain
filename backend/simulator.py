@@ -172,7 +172,8 @@ def simulate(settings: Settings, rng=None, payload=None, filename=None):
         confidence = (1.0 - p_fp) * 100.0
     metrics = Metrics(block_size_kb=len(payload) / 1024, data_shards=codec.K, total_shards=n,
                       shard_size_bytes=sum(map(len, shards[0])), replicas_per_shard=REPLICAS, risk_score=risk,
-                      expansion_factor=factor, verified_shards=len(verified), block_recovered=equal,
+                      expansion_factor=factor, stored_cell_overhead=total_cells / (codec.K * codec.K),
+                      verified_shards=len(verified), block_recovered=equal,
                       recovered_sha256=hashlib.sha256(recovered).hexdigest() if equal else None,
                       sample_queries=queries, valid_samples=valid_samples,
                       das_confidence_pct=confidence,

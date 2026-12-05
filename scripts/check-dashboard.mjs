@@ -126,7 +126,7 @@ try {
       if (typeof value === 'number') assert.ok(Number.isFinite(value))
     const card = page
       .locator('.kpi')
-      .filter({ hasText: 'Light-client storage saved' })
+      .filter({ hasText: 'Sampling bandwidth saved' })
     const subtitle = await card.locator('.kpi-detail').innerText()
     const match = /^([\d.,]+) KB light \/ ([\d.,]+) KB full$/.exec(subtitle)
     assert.ok(match, subtitle)
@@ -293,10 +293,10 @@ try {
   )
   await page.getByText('RECOVERED', { exact: true }).waitFor()
   await page.getByRole('button', { name: /Browser Light Client/ }).click()
-  await page.getByText('ALL SHARDS VERIFIED', { exact: true }).waitFor()
+  await page.getByText('MERKLE PATHS VALID', { exact: true }).waitFor()
   for (const count of [3, 8, 5]) {
     await page.getByRole('button', { name: String(count), exact: true }).click()
-    await page.getByText('ALL SHARDS VERIFIED', { exact: true }).waitFor()
+    await page.getByText('MERKLE PATHS VALID', { exact: true }).waitFor()
     assert.equal(await page.locator('.receipts details').count(), count)
   }
   await page
