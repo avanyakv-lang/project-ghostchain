@@ -295,3 +295,15 @@ def test_unavailable_rows_count_as_failed_queries():
     tail = sum(math.comb(30, i) * boundary**i * (1 - boundary)**(30 - i)
                for i in range(m.valid_samples, 31))
     assert m.das_confidence_pct == pytest.approx(100 * (1 - tail))
+
+@pytest.mark.parametrize(('dropout', 'malicious', 'adaptive', 'recovered'), [
+    (5, 0, True, True),
+    (50, 5, True, True),
+    (20, 35, True, True),
+    (60, 15, False, False),
+])
+def test_judge_preset_outcomes(dropout, malicious, adaptive, recovered):
+    settings = Settings(dropout_pct=dropout, malicious_pct=malicious,
+                        adaptive_mode=adaptive, zk_privacy_mode=True, sample_queries=15)
+    run, _ = simulate(settings, random.Random(77))
+    assert run.metrics.block_recovered is recovered

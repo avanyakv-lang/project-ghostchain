@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BLOCK_BYTES, CELLS } from '@ghostchain/core/model'
+import { BLOCK_BYTES, CELLS } from '../core/model.ts'
 import type { Snapshot } from './protocol'
 
 async function ask(body: object) {

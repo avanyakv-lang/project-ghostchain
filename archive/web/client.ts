@@ -1,5 +1,5 @@
-import { detectionConfidence, sampleIndices, sessionBytes } from '@ghostchain/core/das'
-import { BLOCK_BYTES, CELLS } from '@ghostchain/core/model'
+import { detectionConfidence, sampleIndices, sessionBytes } from '../core/das.ts'
+import { BLOCK_BYTES, CELLS } from '../core/model.ts'
 import type { NetworkRequest, OpeningPacket, VerifyRequest, VerifyResult } from './protocol'
 import type { WorkerRpc } from './rpc'
 

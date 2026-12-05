@@ -1,10 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { DasContextJs } from '@crate-crypto/node-eth-kzg'
-import { ProductCode } from '../core/erasure'
-import { encodeProofBook, KZG_INPUT_CELLS, rowBlob } from '../core/commit'
-import type { RowProofs } from '../core/commit'
-import { BLOCK_BYTES, DEMO_BLOCKS, K, WIDTH } from '../core/model'
-import { seededBytes } from '../core/random'
+import { ProductCode } from '../core/erasure.ts'
+import { encodeProofBook, KZG_INPUT_CELLS, rowBlob } from '../core/commit.ts'
+import type { RowProofs } from '../core/commit.ts'
+import { BLOCK_BYTES, DEMO_BLOCKS, K, WIDTH } from '../core/model.ts'
+import { seededBytes } from '../core/random.ts'
 
 const directory = new URL('../public/blocks/', import.meta.url)
 mkdirSync(directory, { recursive: true })

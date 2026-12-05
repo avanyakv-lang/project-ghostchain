@@ -273,6 +273,7 @@ try {
     })
     await page.getByRole('button', { name: new RegExp(label) }).click()
     const result = await (await response).json()
+    assert.equal(result.metrics.block_recovered, drop !== 60)
     assert.equal(result.nodes_summary.offline, drop)
     assert.equal(result.nodes_summary.malicious, mal)
     await page.waitForFunction(

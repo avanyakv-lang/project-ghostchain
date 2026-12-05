@@ -1,7 +1,7 @@
-import type { AuditEvent } from '@ghostchain/core/audit'
-import type { Opening } from '@ghostchain/core/commit'
-import type { Controls } from '@ghostchain/core/model'
-import type { Node, RoundMetrics } from '@ghostchain/core/sim'
+import type { AuditEvent } from '../core/audit.ts'
+import type { Opening } from '../core/commit.ts'
+import type { Controls } from '../core/model.ts'
+import type { Node, RoundMetrics } from '../core/sim.ts'
 
 export interface Snapshot {
   seed: number

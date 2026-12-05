@@ -28,11 +28,23 @@ Each preset enables Encrypted Blind Sampling. Healthy Network also resets the sa
 
 ### Verification
 
-Run `python -m pytest -q` with the backend test requirements installed. Run `npm run build`, `npm run check` and `npm test` for the frontend and TypeScript suite. Set `GHOSTCHAIN_PYTHON` to the backend Python executable if it is outside the active environment, then run `npm run rehearse` with Chrome installed. The rehearsal starts local servers and saves screenshots to `reports/rehearsal`. Set `GHOSTCHAIN_REHEARSAL_URL=http://127.0.0.1:5173/` to rehearse against a dashboard launched with `start.bat`.
+With Python and Node on PATH, run these commands from the repository root.
+
+```
+python -m pip install -r backend/requirements-test.txt
+python -m pytest -q
+npm ci
+npm run check
+npm test
+npm run build
+npm run rehearse
+```
+
+The rehearsal requires Chrome. Set GHOSTCHAIN_PYTHON to the backend interpreter if it is outside the active environment. The rehearsal starts local servers and saves screenshots to reports/rehearsal. Against an existing deployment, set GHOSTCHAIN_REHEARSAL_URL and configure a higher write limit on a dedicated rehearsal instance.
 
 ## Architecture
 
-Mission Control lives in \`apps/web/src/mission/\` and talks to the FastAPI simulation in \`backend/\`. The historical browser experiments, including the standalone Groth16 check, live in [the archive](archive/README.md).
+Mission Control lives in `apps/web/src/mission/` and talks to the FastAPI simulation in `backend/`. The historical browser experiments, including the standalone Groth16 check, live in [the archive](archive/README.md).
 
 ## Threat model
 

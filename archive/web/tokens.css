@@ -1,13 +1,13 @@
 @font-face {
   font-family: 'Inter Tight';
-  src: url('./fonts/intertight.woff2') format('woff2');
+  src: url('../../apps/web/src/fonts/intertight.woff2') format('woff2');
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
 }
 @font-face {
   font-family: 'JetBrains Mono';
-  src: url('./fonts/jetbrainsmono.woff2') format('woff2');
+  src: url('../../apps/web/src/fonts/jetbrainsmono.woff2') format('woff2');
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;

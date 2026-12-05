@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Check, ChevronDown, CircleAlert, Copy, Download, Fingerprint } from 'lucide-react'
-import { BLOCK_BYTES, CELLS, K, WIDTH } from '@ghostchain/core/model'
-import type { NodeStatus } from '@ghostchain/core/model'
+import { BLOCK_BYTES, CELLS, K, WIDTH } from '../core/model.ts'
+import type { NodeStatus } from '../core/model.ts'
 import type { Session } from './client'
 
 export const number = new Intl.NumberFormat('en-US')

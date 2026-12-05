@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { sampleIndices, sessionBytes } from '../core/das'
-import { BLOCK_BYTES, CELLS, DEADLINE_MS } from '../core/model'
-import { mix32 } from '../core/random'
-import { RedundancyController } from '../core/redundancy'
-import { makeNetwork, place } from '../core/sim'
+import { sampleIndices, sessionBytes } from '../core/das.ts'
+import { BLOCK_BYTES, CELLS, DEADLINE_MS } from '../core/model.ts'
+import { mix32 } from '../core/random.ts'
+import { RedundancyController } from '../core/redundancy.ts'
+import { makeNetwork, place } from '../core/sim.ts'
 
 const config = JSON.parse(readFileSync(new URL('./experiment-config.json', import.meta.url), 'utf8')) as {
   seed: number

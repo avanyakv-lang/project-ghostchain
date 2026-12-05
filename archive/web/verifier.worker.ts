@@ -1,5 +1,5 @@
 import { loadKZG } from 'kzg-wasm'
-import { verifyOpenings } from '@ghostchain/core/commit'
+import { verifyOpenings } from '../core/commit.ts'
 import type { VerifyRequest, WorkerMessage, WorkerReply } from './protocol'
 
 let kzg: ReturnType<typeof loadKZG> | undefined
