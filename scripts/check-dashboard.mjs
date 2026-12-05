@@ -133,13 +133,16 @@ try {
     const [light, full] = match
       .slice(1)
       .map((s) => Number(s.replaceAll(',', '')))
-    assert.equal(light * 1024, m.actual_downloaded_bytes)
+    assert.equal(light, Number(m.ghostchain_light_client_kb.toFixed(2)))
+    assert.equal(await card.locator('.kpi-detail').getAttribute('title'),
+      m.actual_downloaded_bytes.toLocaleString('en-US') + ' bytes light / ' +
+      (m.traditional_full_node_kb * 1024).toLocaleString('en-US') + ' bytes full')
     assert.equal(full, m.traditional_full_node_kb)
     const format = (value) =>
       value.toLocaleString('en-US', { maximumFractionDigits: 2 })
     assert.equal(
       await card.locator('.kpi-val').innerText(),
-      format((1 - light / full) * 100) + '%',
+      format((1 - m.ghostchain_light_client_kb / full) * 100) + '%',
     )
     assert.equal(
       await page.locator('.chart-label .cyan-text').innerText(),

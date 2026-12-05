@@ -7,6 +7,8 @@ export type DashboardRun = Omit<NetworkSimulation, 'nodes'> &
 
 export const fmt = (n: number, digits = 1) =>
   n.toLocaleString('en-US', { maximumFractionDigits: digits })
+export const formatKB = (value: number) => fmt(value, 2)
+export const exactBytes = (kb: number) => fmt(kb * 1024, 0) + ' bytes'
 export const pad = (n: number) => String(n).padStart(2, '0')
 export function PanelHead({
   icon: Icon,

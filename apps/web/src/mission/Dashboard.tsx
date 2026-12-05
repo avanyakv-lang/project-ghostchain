@@ -24,7 +24,7 @@ import {
 } from 'recharts'
 import type { Metrics, Settings } from './contract'
 import type { DashboardRun } from './shared'
-import { fmt, pad, PanelHead, Switch } from './shared'
+import { exactBytes, fmt, formatKB, pad, PanelHead, Switch } from './shared'
 import { Matrix, Topology } from './Orbit'
 
 export function Kpis({ run }: { run: DashboardRun }) {
@@ -61,9 +61,9 @@ export function Kpis({ run }: { run: DashboardRun }) {
       tone: 'violet',
       value: fmt(m.storage_savings_pct, 2) + '%',
       detail:
-        fmt(m.ghostchain_light_client_kb, 10) +
+        formatKB(m.ghostchain_light_client_kb) +
         ' KB light / ' +
-        fmt(m.traditional_full_node_kb, 10) +
+        formatKB(m.traditional_full_node_kb) +
         ' KB full',
       meter: Math.max(0, m.storage_savings_pct / 100),
     },
@@ -95,7 +95,9 @@ export function Kpis({ run }: { run: DashboardRun }) {
               </span>
             )}
           </div>
-          <div className="kpi-detail">{detail}</div>
+          <div className="kpi-detail" title={i === 2
+            ? exactBytes(m.ghostchain_light_client_kb) + ' light / ' + exactBytes(m.traditional_full_node_kb) + ' full'
+            : undefined}>{detail}</div>
           <div className="kpi-meter">
             <i style={{ width: Math.min(100, 100 * meter) + '%' }} />
           </div>
@@ -230,15 +232,15 @@ function Bandwidth({ m }: { m: Metrics }) {
       <div className="chart-wrap">
         <div className="chart-label">
           <span>Traditional full node</span>
-          <b>{fmt(data[0].kb, 10)} KB</b>
+          <b>{formatKB(data[0].kb)} KB</b>
         </div>
         <div
           className="chart-bars"
           aria-label={
             'Full node ' +
-            data[0].kb +
+            formatKB(data[0].kb) +
             ' KB, light client ' +
-            data[1].kb +
+            formatKB(data[1].kb) +
             ' KB'
           }
         >
@@ -274,7 +276,7 @@ function Bandwidth({ m }: { m: Metrics }) {
         </div>
         <div className="chart-label">
           <span>GHOSTCHAIN light client</span>
-          <b className="cyan-text">{fmt(data[1].kb, 10)} KB</b>
+          <b className="cyan-text">{formatKB(data[1].kb)} KB</b>
         </div>
       </div>
     </section>
@@ -398,7 +400,7 @@ export function Dashboard({
                   ],
                   [
                     'Shard payload',
-                    fmt(run.metrics.shard_size_bytes / 1024, 3) + ' KB',
+                    formatKB(run.metrics.shard_size_bytes / 1024) + ' KB',
                   ],
                   ['Replicas per shard', run.metrics.replicas_per_shard],
                 ].map(([k, v]) => (
