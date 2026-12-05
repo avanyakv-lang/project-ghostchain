@@ -124,6 +124,10 @@
           "title": "Valid Samples",
           "type": "integer"
         },
+        "failed_samples": {
+          "title": "Failed Samples",
+          "type": "integer"
+        },
         "das_confidence_pct": {
           "title": "Das Confidence Pct",
           "type": "number"
@@ -183,6 +187,7 @@
         "recovered_sha256",
         "sample_queries",
         "valid_samples",
+        "failed_samples",
         "das_confidence_pct",
         "storage_savings_pct",
         "traditional_full_node_kb",

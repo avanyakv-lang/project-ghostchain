@@ -284,3 +284,14 @@ def test_simulation_and_upload_share_write_limit():
         assert code == 429 and headers['Retry-After'] == '60'
         now[0] = 60.0
         assert call('/api/simulate', {'sample_queries': 1})[0] == 200
+
+def test_unavailable_rows_count_as_failed_queries():
+    run, _ = simulate(Settings(dropout_pct=40, sample_queries=30), random.Random(42))
+    m = run.metrics
+    assert m.block_recovered and m.surviving_cells < m.total_cells
+    assert 0 < m.failed_samples < m.sample_queries
+    assert m.valid_samples + m.failed_samples == m.sample_queries == 30
+    boundary = (codec.K - 1) / m.total_shards
+    tail = sum(math.comb(30, i) * boundary**i * (1 - boundary)**(30 - i)
+               for i in range(m.valid_samples, 31))
+    assert m.das_confidence_pct == pytest.approx(100 * (1 - tail))

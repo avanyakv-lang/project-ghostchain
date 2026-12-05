@@ -52,7 +52,7 @@ export function Kpis({ run }: { run: DashboardRun }) {
       icon: Fingerprint,
       tone: 'cyan',
       value: fmt(m.das_confidence_pct, 2) + '%',
-      detail: m.valid_samples + ' / ' + m.sample_queries + ' cell samples passed',
+      detail: m.valid_samples + ' / ' + m.sample_queries + ' passed · ' + m.failed_samples + ' failed',
       meter: m.das_confidence_pct / 100,
     },
     {

@@ -65,6 +65,7 @@ class Metrics(Model):
     recovered_sha256: Hash | None
     sample_queries: int
     valid_samples: int
+    failed_samples: int
     das_confidence_pct: float
     storage_savings_pct: float
     traditional_full_node_kb: float

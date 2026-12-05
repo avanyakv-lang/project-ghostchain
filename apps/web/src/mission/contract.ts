@@ -22,6 +22,7 @@ export interface Metrics {
   recovered_sha256: string | null
   sample_queries: number
   valid_samples: number
+  failed_samples: number
   das_confidence_pct: number
   storage_savings_pct: number
   traditional_full_node_kb: number

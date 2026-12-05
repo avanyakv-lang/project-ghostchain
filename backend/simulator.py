@@ -63,6 +63,7 @@ def make_network(settings, rng):
 
 
 def simulate(settings: Settings, rng=None, payload=None, filename=None):
+    """One trusted simulator produces the block commitment and samples its own network model."""
     rng = rng if rng is not None else random.SystemRandom()
     payload = secrets.token_bytes(settings.block_size_kb * 1024) if payload is None else payload
     logs = []
@@ -131,7 +132,7 @@ def simulate(settings: Settings, rng=None, payload=None, filename=None):
     log('Decoder reconstructed the original bytes.' if equal else
         f'Decoder received {len(verified)} of {codec.K} required rows.')
 
-    valid_samples = downloaded_bytes = 0
+    valid_samples = failed_samples = downloaded_bytes = 0
     verification_seconds = 0.0
     columns = codec.CELL_COLUMNS
     total_cells = n * columns
@@ -141,8 +142,9 @@ def simulate(settings: Settings, rng=None, payload=None, filename=None):
         index = rng.randrange(total_cells)
         row, col = divmod(index, columns)
         if not providers[row]:
+            failed_samples += 1
             if query < 3:
-                log(f'Query {query + 1} found no verified provider.', shard_id=row)
+                log(f'Query {query + 1} failed: no available copy.', shard_id=row)
             continue
         node_id, cells = rng.choice(providers[row])
         # Simulated transport uses the same JSON cell/proof record as the sample API.
@@ -154,15 +156,16 @@ def simulate(settings: Settings, rng=None, payload=None, filename=None):
                               [bytes.fromhex(s) for s in received.merkle_proof])
         verification_seconds += perf_counter() - start
         if not valid:
+            failed_samples += 1
             continue
         nodes[node_id].stake += 0.25
         nodes[node_id].rewards += 0.25
         valid_samples += 1
         if query < 3:
             log(f'Cell {index} verified. Credited 0.25 stake.', node_id=node_id, shard_id=row)
-    log(f'{valid_samples} of {settings.sample_queries} independent cell queries verified.')
+    log(f'{valid_samples} of {settings.sample_queries} cell queries passed; {failed_samples} failed.')
     log(f'Settled {valid_samples * 0.25:g} rewards and {slashes * 15:g} slashed stake.')
-    queries = settings.sample_queries
+    queries = valid_samples + failed_samples
     confidence = 0.0
     if valid_samples and equal:
         # Failures are placed by whole row, so an unrecoverable grid has at most K-1 good rows.
@@ -175,7 +178,7 @@ def simulate(settings: Settings, rng=None, payload=None, filename=None):
                       expansion_factor=factor, stored_cell_overhead=total_cells / (codec.K * codec.K),
                       verified_shards=len(verified), block_recovered=equal,
                       recovered_sha256=hashlib.sha256(recovered).hexdigest() if equal else None,
-                      sample_queries=queries, valid_samples=valid_samples,
+                      sample_queries=queries, valid_samples=valid_samples, failed_samples=failed_samples,
                       das_confidence_pct=confidence,
                       storage_savings_pct=(1 - downloaded_bytes / len(payload)) * 100,
                       traditional_full_node_kb=len(payload) / 1024, ghostchain_light_client_kb=downloaded_bytes / 1024,
