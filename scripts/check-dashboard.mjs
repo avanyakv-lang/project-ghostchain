@@ -21,7 +21,7 @@ const child = existingUrl
         '--port',
         '0',
       ],
-      { stdio: ['ignore', 'ignore', 'pipe'] },
+      { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, GHOSTCHAIN_WRITES_PER_MINUTE: '200' } },
     )
 let server, browser, context
 try {

@@ -64,7 +64,7 @@ export function Verifier({
     async function run() {
       try {
         const r = await json<SampleResponse>(
-          '/api/sample-shards?count=' + count + '&inject_tamper=' + tamper,
+          '/api/sample-shards?count=' + count + '&inject_tamper=' + tamper + '&block_id=' + encodeURIComponent(blockId!),
           { signal: controller.signal },
         )
         if (r.block_id !== blockId || r.merkle_root !== merkleRoot)

@@ -11,7 +11,7 @@ python -m venv .venv
 .\.venv\Scripts\python -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
 ```
 
-On macOS or Linux, use `python3 -m venv .venv` and substitute `.venv/bin/python` for the Windows interpreter path. For a runtime-only install use `backend/requirements.txt`. The service runs locally after dependency installation. Use one Uvicorn worker so all callers share the latest completed block. Its snapshot expires on restart. The mission control frontend uses Vite to proxy the three simulation routes to port 8000. Append `?include_nodes=true` to the simulation request for a `nodes` array of all 100 Node records. The default response uses the base response schema linked below.
+On macOS or Linux, use `python3 -m venv .venv` and substitute `.venv/bin/python` for the Windows interpreter path. For a runtime-only install use `backend/requirements.txt`. The service runs locally after dependency installation. Use one Uvicorn worker and one instance. Each process stores up to 50 session snapshots in memory, evicts the least recently used on overflow, and expires a snapshot 30 minutes after its most recent simulation or upload. The same-origin UI sends an HttpOnly session cookie. A restart clears all snapshots. The mission control frontend uses Vite to proxy the three simulation routes to port 8000. Append `?include_nodes=true` to the simulation request for a `nodes` array of all 100 Node records. The default response uses the base response schema linked below.
 
 Open [the interactive API](http://127.0.0.1:8000/docs) or run this comparison in a second PowerShell window.
 
@@ -35,7 +35,7 @@ Invoke-RestMethod "$api/sample-shards?count=5&inject_tamper=true"
 | POST /api/simulate | [Complete response JSON Schema](backend/schemas/simulate.json) |
 | GET /api/sample-shards | [Complete response JSON Schema](backend/schemas/sample-shards.json) |
 
-The FastAPI routes accept cross-origin browser requests. Missing simulation settings use the defaults in `/docs`. Invalid ranges return 422. Sampling before the first simulation returns 409. Each simulation starts a new block and stake ledger. The latest published simulation supplies the available cells for the sample endpoint, including when the block cannot be reconstructed.
+The FastAPI routes accept cross-origin browser requests. Missing simulation settings use the defaults in `/docs`. Invalid ranges return 422. Sampling before the first simulation returns 409. Each simulation starts a new block and stake ledger. The latest block in the caller’s session supplies sample cells. The sample endpoint optionally accepts block_id. File downloads require the session cookie and the matching block ID. Simulation and upload share a fixed-window limit of 10 requests per minute per ASGI client IP. Set GHOSTCHAIN_WRITES_PER_MINUTE to a positive integer to change it. HTTP 429 includes Retry-After in seconds. Behind a proxy, configure Uvicorn’s trusted proxy addresses for client IP attribution. Without trusted forwarding, callers can share a proxy IP bucket.
 
 ### Live coding, sampling and file recovery
 

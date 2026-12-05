@@ -6,10 +6,12 @@ import random
 import socket
 import threading
 import time
+from contextlib import contextmanager
+from http.cookiejar import CookieJar
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 import pytest
 import reedsolo
@@ -24,12 +26,12 @@ from backend.simulator import expansion, placement, simulate
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.fixture(scope='module')
-def api():
+@contextmanager
+def serve(application):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
         base = f'http://127.0.0.1:{sock.getsockname()[1]}'
-        server = uvicorn.Server(uvicorn.Config(create_app(), log_level='error'))
+        server = uvicorn.Server(uvicorn.Config(application, log_level='error'))
         thread = threading.Thread(target=server.run, kwargs={'sockets': [sock]}, daemon=True)
         thread.start()
         try:
@@ -38,11 +40,13 @@ def api():
                 assert thread.is_alive() and time.monotonic() < deadline, 'Server failed to start'
                 time.sleep(0.01)
 
-            def call(path, data=None, method=None, headers=None):
+            cookies = CookieJar()
+
+            def call(path, data=None, method=None, headers=None, jar=cookies):
                 req = Request(base + path, data=None if data is None else json.dumps(data).encode(),
                               method=method, headers={'Content-Type': 'application/json', **(headers or {})})
                 try:
-                    response = urlopen(req, timeout=10)
+                    response = build_opener(HTTPCookieProcessor(jar)).open(req, timeout=10)
                 except HTTPError as error:
                     response = error
                 with response:
@@ -55,6 +59,12 @@ def api():
             server.should_exit = True
             thread.join(10)
             assert not thread.is_alive()
+
+
+@pytest.fixture(scope='module')
+def api():
+    with serve(create_app(write_limit=200)) as call:
+        yield call
 
 
 def test_health_and_startup(api):
@@ -237,3 +247,40 @@ def test_stored_cell_overhead(size):
     metrics = simulate(Settings(block_size_kb=size), random.Random(1))[0].metrics
     assert metrics.expansion_factor == 1.5
     assert metrics.stored_cell_overhead == (metrics.total_shards * codec.CELL_COLUMNS) / (codec.K * codec.K)
+
+def test_session_files_and_samples_are_isolated_and_expire():
+    from concurrent.futures import ThreadPoolExecutor
+
+    now = [0.0]
+    a, b = CookieJar(), CookieJar()
+    settings = {'zk_privacy_mode': True, 'sample_queries': 1}
+    with serve(create_app(clock=lambda: now[0], session_ttl=30)) as call:
+        def upload(jar, value):
+            return call('/api/upload-block', {
+                'filename': 'session.txt', 'data_base64': base64.b64encode(value).decode(),
+                'settings': settings,
+            }, jar=jar)[1]['block_id']
+
+        with ThreadPoolExecutor(2) as executor:
+            first = executor.submit(upload, a, b'session A')
+            second = executor.submit(upload, b, b'session B')
+            aid, bid = first.result(), second.result()
+        assert call('/api/sample-shards', jar=a)[1]['block_id'] == aid
+        assert call('/api/sample-shards', jar=b)[1]['block_id'] == bid
+        assert call('/api/sample-shards?block_id=' + aid, jar=b)[0] == 409
+        assert call('/api/recovered-file?block_id=' + aid, jar=a)[1] == b'session A'
+        assert call('/api/recovered-file?block_id=' + bid, jar=b)[1] == b'session B'
+        assert call('/api/recovered-file?block_id=' + aid, jar=b)[0] == 404
+        now[0] = 30.0
+        assert call('/api/sample-shards', jar=a)[0] == 409
+        assert call('/api/recovered-file?block_id=' + aid, jar=a)[0] == 404
+
+
+def test_simulation_and_upload_share_write_limit():
+    now = [0.0]
+    with serve(create_app(clock=lambda: now[0], write_limit=1)) as call:
+        assert call('/api/simulate', {'sample_queries': 1})[0] == 200
+        code, _, headers = call('/api/upload-block', {})
+        assert code == 429 and headers['Retry-After'] == '60'
+        now[0] = 60.0
+        assert call('/api/simulate', {'sample_queries': 1})[0] == 200
