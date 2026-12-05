@@ -37,3 +37,7 @@ Mission Control lives in \`apps/web/src/mission/\` and talks to the FastAPI simu
 ## Threat model
 
 The demo models storage nodes that can go offline, withhold or corrupt cells. In blind mode those nodes see ciphertext cells and cell sizes. The simulator sees the input and generates a fresh AES-256-GCM key inside each simulation. It uses that key to decrypt the reconstruction and discards it when the simulation returns. The session retains the latest recovered result for download. The browser trusts the simulator to publish the right root and draw the reported samples. Merkle path checks detect bytes that do not match that root. The demo offers no protection against a malicious simulator operator or traffic analysis, and it does not implement production key management.
+
+## Illustrative economics
+
+The dashboard applies fixed reward and slashing amounts to illustrate the consequences of serving valid or corrupted cells. These amounts do not establish an incentive-compatible equilibrium. The archived audit combines the commitment and nonce in one event and does not model the timing of a production commit–reveal protocol.

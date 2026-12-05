@@ -12,6 +12,7 @@ from . import codec, merkle
 from .models import Event, Metrics, NetworkSimulation, Node, Sample, SampleResponse, Settings, Shard, Summary
 
 NODES = 100
+# Illustrative demo amounts; no claim of equilibrium or incentive compatibility.
 REPLICAS = 2
 
 

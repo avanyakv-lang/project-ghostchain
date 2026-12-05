@@ -42,6 +42,8 @@ export async function runAudit(round: number, seed: number, nodes: Node[], assig
     const revealedDigest = hex(await sha256(revealed))
     const replay = await commit(round, node.id, cell, revealedDigest, nonce)
     const passed = replay === sealed && revealedDigest === expected
+    // A real protocol publishes the commitment before revealing the nonce.
+    // This simulator emits both together and does not model that timing.
     return { round, node: node.id, cell, outcome: passed ? 'rewarded' : 'slashed',
       change: passed ? AUDIT_REWARD : -AUDIT_SLASH, commitment: sealed, nonce }
   }))

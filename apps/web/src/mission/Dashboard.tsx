@@ -95,7 +95,7 @@ export function Kpis({ run }: { run: DashboardRun }) {
               </span>
             )}
           </div>
-          <div className="kpi-detail" title={i === 2
+          <div className="kpi-detail" title={i === 3 ? "Illustrative rewards and slashes. Values are fixed for the demo." : i === 2
             ? exactBytes(m.ghostchain_light_client_kb) + ' light / ' + exactBytes(m.traditional_full_node_kb) + ' full'
             : undefined}>{detail}</div>
           <div className="kpi-meter">
