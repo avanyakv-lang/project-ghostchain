@@ -1,6 +1,0 @@
-{
-  "name": "@ghostchain/core",
-  "private": true,
-  "type": "module",
-  "dependencies": { "kzg-wasm": "1.0.0" }
-}

@@ -223,13 +223,13 @@ function App() {
           <div className="hero-content">
             <div className="eyebrow">
               <span className="tiny-line" />
-              {chaos ? 'NETWORK OPERATIONS' : 'ZERO-HARDWARE VERIFIER'}
+              {chaos ? 'NETWORK OPERATIONS' : 'MERKLE PATH CHECKS'}
             </div>
             <h1>{chaos ? 'Chaos Control Center' : 'Browser Light Client'}</h1>
             <p>
               {chaos
                 ? 'Inject faults, track shard availability, and verify network recovery.'
-                : 'Verify sampled shard commitments locally with browser-native SHA-256.'}
+                : 'Check sampled cells against the Merkle root supplied by the simulator.'}
             </p>
           </div>
           <div className="block-badge" title={run?.block_id}>
