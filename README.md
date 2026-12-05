@@ -33,3 +33,7 @@ Run `python -m pytest -q` with the backend test requirements installed. Run `npm
 ## Architecture
 
 Mission Control lives in \`apps/web/src/mission/\` and talks to the FastAPI simulation in \`backend/\`. The historical browser experiments, including the standalone Groth16 check, live in [the archive](archive/README.md).
+
+## Threat model
+
+The demo models storage nodes that can go offline, withhold or corrupt cells. In blind mode those nodes see ciphertext cells and cell sizes. The simulator sees the input and generates a fresh AES-256-GCM key inside each simulation. It uses that key to decrypt the reconstruction and discards it when the simulation returns. The session retains the latest recovered result for download. The browser trusts the simulator to publish the right root and draw the reported samples. Merkle path checks detect bytes that do not match that root. The demo offers no protection against a malicious simulator operator or traffic analysis, and it does not implement production key management.
