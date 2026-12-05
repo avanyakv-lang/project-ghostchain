@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Event": {
+      "additionalProperties": false,
+      "properties": {
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "INFO",
+            "ADAPTIVE",
+            "SLASH"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "node_id": {
+          "anyOf": [
+            {
+              "maximum": 99,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Node Id"
+        },
+        "shard_id": {
+          "anyOf": [
+            {
+              "maximum": 55,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shard Id"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "timestamp",
+        "level",
+        "node_id",
+        "shard_id",
+        "message"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "Metrics": {
+      "additionalProperties": false,
+      "properties": {
+        "block_size_kb": {
+          "title": "Block Size Kb",
+          "type": "number"
+        },
+        "data_shards": {
+          "const": 16,
+          "title": "Data Shards",
+          "type": "integer"
+        },
+        "total_shards": {
+          "title": "Total Shards",
+          "type": "integer"
+        },
+        "shard_size_bytes": {
+          "title": "Shard Size Bytes",
+          "type": "integer"
+        },
+        "replicas_per_shard": {
+          "const": 2,
+          "title": "Replicas Per Shard",
+          "type": "integer"
+        },
+        "risk_score": {
+          "title": "Risk Score",
+          "type": "number"
+        },
+        "expansion_factor": {
+          "title": "Expansion Factor",
+          "type": "number"
+        },
+        "verified_shards": {
+          "title": "Verified Shards",
+          "type": "integer"
+        },
+        "block_recovered": {
+          "title": "Block Recovered",
+          "type": "boolean"
+        },
+        "recovered_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recovered Sha256"
+        },
+        "sample_queries": {
+          "title": "Sample Queries",
+          "type": "integer"
+        },
+        "valid_samples": {
+          "title": "Valid Samples",
+          "type": "integer"
+        },
+        "das_confidence_pct": {
+          "title": "Das Confidence Pct",
+          "type": "number"
+        },
+        "storage_savings_pct": {
+          "title": "Storage Savings Pct",
+          "type": "number"
+        },
+        "traditional_full_node_kb": {
+          "title": "Traditional Full Node Kb",
+          "type": "number"
+        },
+        "ghostchain_light_client_kb": {
+          "title": "Ghostchain Light Client Kb",
+          "type": "number"
+        },
+        "zk_privacy_mode": {
+          "title": "Zk Privacy Mode",
+          "type": "boolean"
+        },
+        "actual_downloaded_bytes": {
+          "title": "Actual Downloaded Bytes",
+          "type": "integer"
+        },
+        "merkle_verification_ms": {
+          "title": "Merkle Verification Ms",
+          "type": "number"
+        },
+        "recovery_ms": {
+          "title": "Recovery Ms",
+          "type": "number"
+        },
+        "surviving_cells": {
+          "title": "Surviving Cells",
+          "type": "integer"
+        },
+        "total_cells": {
+          "title": "Total Cells",
+          "type": "integer"
+        },
+        "required_cells": {
+          "title": "Required Cells",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "block_size_kb",
+        "data_shards",
+        "total_shards",
+        "shard_size_bytes",
+        "replicas_per_shard",
+        "risk_score",
+        "expansion_factor",
+        "verified_shards",
+        "block_recovered",
+        "recovered_sha256",
+        "sample_queries",
+        "valid_samples",
+        "das_confidence_pct",
+        "storage_savings_pct",
+        "traditional_full_node_kb",
+        "ghostchain_light_client_kb",
+        "zk_privacy_mode",
+        "actual_downloaded_bytes",
+        "merkle_verification_ms",
+        "recovery_ms",
+        "surviving_cells",
+        "total_cells",
+        "required_cells"
+      ],
+      "title": "Metrics",
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "node_id": {
+          "maximum": 99,
+          "minimum": 0,
+          "title": "Node Id",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "online",
+            "offline",
+            "malicious"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "stake": {
+          "default": 100.0,
+          "title": "Stake",
+          "type": "number"
+        },
+        "rewards": {
+          "default": 0.0,
+          "title": "Rewards",
+          "type": "number"
+        },
+        "slashed_amount": {
+          "default": 0.0,
+          "title": "Slashed Amount",
+          "type": "number"
+        }
+      },
+      "required": [
+        "node_id",
+        "status",
+        "stake",
+        "rewards",
+        "slashed_amount"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "Shard": {
+      "additionalProperties": false,
+      "properties": {
+        "shard_id": {
+          "maximum": 55,
+          "minimum": 0,
+          "title": "Shard Id",
+          "type": "integer"
+        },
+        "type": {
+          "enum": [
+            "data",
+            "parity"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "available",
+            "corrupted",
+            "missing"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "shard_id",
+        "type",
+        "status"
+      ],
+      "title": "Shard",
+      "type": "object"
+    },
+    "Summary": {
+      "additionalProperties": false,
+      "properties": {
+        "online": {
+          "title": "Online",
+          "type": "integer"
+        },
+        "offline": {
+          "title": "Offline",
+          "type": "integer"
+        },
+        "malicious": {
+          "title": "Malicious",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "online",
+        "offline",
+        "malicious"
+      ],
+      "title": "Summary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "block_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Block Id",
+      "type": "string"
+    },
+    "merkle_root": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Merkle Root",
+      "type": "string"
+    },
+    "original_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Original Sha256",
+      "type": "string"
+    },
+    "filename": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Filename"
+    },
+    "metrics": {
+      "$ref": "#/$defs/Metrics"
+    },
+    "shard_matrix": {
+      "items": {
+        "$ref": "#/$defs/Shard"
+      },
+      "maxItems": 56,
+      "minItems": 24,
+      "title": "Shard Matrix",
+      "type": "array"
+    },
+    "nodes_summary": {
+      "$ref": "#/$defs/Summary"
+    },
+    "node_leaderboard": {
+      "items": {
+        "$ref": "#/$defs/Node"
+      },
+      "maxItems": 10,
+      "minItems": 10,
+      "title": "Node Leaderboard",
+      "type": "array"
+    },
+    "audit_logs": {
+      "items": {
+        "$ref": "#/$defs/Event"
+      },
+      "maxItems": 20,
+      "minItems": 12,
+      "title": "Audit Logs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "block_id",
+    "merkle_root",
+    "original_sha256",
+    "filename",
+    "metrics",
+    "shard_matrix",
+    "nodes_summary",
+    "node_leaderboard",
+    "audit_logs"
+  ],
+  "title": "Simulation",
+  "type": "object"
+}

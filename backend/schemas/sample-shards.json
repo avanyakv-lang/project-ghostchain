@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Sample": {
+      "additionalProperties": false,
+      "properties": {
+        "shard_id": {
+          "maximum": 55,
+          "minimum": 0,
+          "title": "Shard Id",
+          "type": "integer"
+        },
+        "cell_index": {
+          "title": "Cell Index",
+          "type": "integer"
+        },
+        "cell_hex": {
+          "title": "Cell Hex",
+          "type": "string"
+        },
+        "merkle_proof": {
+          "items": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "title": "Merkle Proof",
+          "type": "array"
+        },
+        "simulated_tamper": {
+          "title": "Simulated Tamper",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "shard_id",
+        "cell_index",
+        "cell_hex",
+        "merkle_proof",
+        "simulated_tamper"
+      ],
+      "title": "Sample",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "block_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Block Id",
+      "type": "string"
+    },
+    "merkle_root": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Merkle Root",
+      "type": "string"
+    },
+    "samples": {
+      "items": {
+        "$ref": "#/$defs/Sample"
+      },
+      "maxItems": 30,
+      "title": "Samples",
+      "type": "array"
+    }
+  },
+  "required": [
+    "block_id",
+    "merkle_root",
+    "samples"
+  ],
+  "title": "SampleResponse",
+  "type": "object"
+}
