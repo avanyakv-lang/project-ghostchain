@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { sampleIndices, sessionBytes } from '@ghostchain/core/das'
-import { BLOCK_BYTES, CELLS, DEADLINE_MS } from '@ghostchain/core/model'
-import { mix32 } from '@ghostchain/core/random'
-import { RedundancyController } from '@ghostchain/core/redundancy'
-import { makeNetwork, place } from '@ghostchain/core/sim'
+import { sampleIndices, sessionBytes } from '../core/das'
+import { BLOCK_BYTES, CELLS, DEADLINE_MS } from '../core/model'
+import { mix32 } from '../core/random'
+import { RedundancyController } from '../core/redundancy'
+import { makeNetwork, place } from '../core/sim'
 
 const config = JSON.parse(readFileSync(new URL('./experiment-config.json', import.meta.url), 'utf8')) as {
   seed: number
@@ -69,7 +69,7 @@ function trial(placement: ReturnType<typeof place>, indices: number[]) {
 const json = JSON.stringify({ config, rows }, null, 2) + '\n'
 const csv = [Object.keys(rows[0]).join(','), ...rows.map(row => Object.values(row).map(value => value ?? '').join(','))].join('\n') + '\n'
 for (const [file, contents] of [['sweep.json', json], ['sweep.csv', csv]]) {
-  const target = new URL(`../apps/web/public/results/${file}`, import.meta.url)
+  const target = new URL(`../public/results/${file}`, import.meta.url)
   if (process.argv.includes('--verify')) assert.equal(readFileSync(target, 'utf8'), contents)
   else writeFileSync(target, contents)
 }

@@ -27,6 +27,6 @@ const root = level[0].toString()
 writeFileSync(new URL('./build/input.json', import.meta.url), JSON.stringify({
   root, position, digest: digests[position].toString(), siblings, direction,
 }, null, 2))
-writeFileSync(new URL('../apps/web/public/zk/metadata.json', import.meta.url), JSON.stringify({
+writeFileSync(new URL('../public/zk/metadata.json', import.meta.url), JSON.stringify({
   sourceBlockSeed: DEMO_BLOCKS[0], coordinates: indices, position, root, protocol: 'Groth16', curve: 'BN254',
 }, null, 2) + '\n')

@@ -1,12 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { DasContextJs } from '@crate-crypto/node-eth-kzg'
-import { ProductCode } from '@ghostchain/core/erasure'
-import { encodeProofBook, KZG_INPUT_CELLS, rowBlob } from '@ghostchain/core/commit'
-import type { RowProofs } from '@ghostchain/core/commit'
-import { BLOCK_BYTES, DEMO_BLOCKS, K, WIDTH } from '@ghostchain/core/model'
-import { seededBytes } from '@ghostchain/core/random'
+import { ProductCode } from '../core/erasure'
+import { encodeProofBook, KZG_INPUT_CELLS, rowBlob } from '../core/commit'
+import type { RowProofs } from '../core/commit'
+import { BLOCK_BYTES, DEMO_BLOCKS, K, WIDTH } from '../core/model'
+import { seededBytes } from '../core/random'
 
-const directory = new URL('../apps/web/public/blocks/', import.meta.url)
+const directory = new URL('../public/blocks/', import.meta.url)
 mkdirSync(directory, { recursive: true })
 const kzg = DasContextJs.create({ usePrecomp: false })
 const seeds = process.argv.length > 2 ? process.argv.slice(2).map(Number) : DEMO_BLOCKS

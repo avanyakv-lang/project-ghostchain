@@ -5,7 +5,7 @@ __pycache__/
 dist/
 *.log
 .DS_Store
-zk/build/
+archive/zk/build/
 reports/rehearsal/
 .env
 .env.*

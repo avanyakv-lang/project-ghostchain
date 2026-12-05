@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p zk/build apps/web/public/zk
+mkdir -p archive/zk/build archive/public/zk
 bin=node_modules/.bin
-out=zk/build
-public=apps/web/public/zk
-"$bin/circom2" zk/cell_membership.circom --r1cs --wasm --O2 -o "$out"
-"$bin/tsx" zk/input.mjs
+out=archive/zk/build
+public=archive/public/zk
+"$bin/circom2" archive/zk/cell_membership.circom --r1cs --wasm --O2 -o "$out"
+"$bin/tsx" archive/zk/input.mjs
 if [[ ! -f "$out/phase2-12.ptau" ]]; then
   "$bin/snarkjs" powersoftau new bn128 12 "$out/pot0.ptau"
   "$bin/snarkjs" powersoftau contribute "$out/pot0.ptau" "$out/pot1.ptau" --name='GHOSTCHAIN local phase 1' -e="$(openssl rand -hex 32)"

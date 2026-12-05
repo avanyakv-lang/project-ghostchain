@@ -32,14 +32,4 @@ Run `python -m pytest -q` with the backend test requirements installed. Run `npm
 
 ## Architecture
 
-| Path | Responsibility |
-| --- | --- |
-| `api/` | Vercel Node.js API functions (`/api/assist` and `/api/health`) |
-| `apps/web/assist.ts` | Server-side AI proxy; provider secrets remain on the server |
-| `packages/core/src/` | Erasure coding, commitments, sampling, simulation, and audits |
-| `apps/web/src/` | React UI, network Worker, and independent WASM verifier Worker |
-| `scripts/` | Fixture producer, benchmark configuration, and reproducible sweep |
-
-See [BACKEND.md](BACKEND.md) for backend setup and deployment. Use `npm run experiment` to regenerate the seeded benchmark sweep, and `npm run zk:verify` to verify the bundled Groth16 proof.
-
-The standalone TypeScript sweep and its published figures are historical simulation artifacts. Their modeled network timings are separate from the measured timings in Mission Control.
+Mission Control lives in \`apps/web/src/mission/\` and talks to the FastAPI simulation in \`backend/\`. The historical browser experiments, including the standalone Groth16 check, live in [the archive](archive/README.md).

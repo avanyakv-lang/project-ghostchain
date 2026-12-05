@@ -16,11 +16,12 @@
     "preview": "vite preview --config apps/web/vite.config.ts --host 0.0.0.0",
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "experiment": "tsx scripts/experiment.ts",
-    "fixtures": "tsx scripts/fixture.ts",
-    "zk:build": "bash zk/build.sh",
-    "zk:verify": "snarkjs groth16 verify apps/web/public/zk/verification_key.json apps/web/public/zk/public.json apps/web/public/zk/proof.json",
-    "rehearse": "node scripts/rehearse.mjs"
+    "experiment": "tsx archive/scripts/experiment.ts",
+    "fixtures": "tsx archive/scripts/fixture.ts",
+    "zk:build": "bash archive/zk/build.sh",
+    "zk:verify": "snarkjs groth16 verify archive/public/zk/verification_key.json archive/public/zk/public.json archive/public/zk/proof.json",
+    "rehearse": "node scripts/rehearse.mjs",
+    "test:archive": "tsx --test archive/core.test.ts"
   },
   "devDependencies": {
     "@crate-crypto/node-eth-kzg": "^0.10.0",

@@ -3,7 +3,6 @@ import { defineConfig } from 'vite'
 import { assist } from './assist'
 
 export default defineConfig({
-  optimizeDeps: { exclude: ['kzg-wasm'] },
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: './',
   server: {

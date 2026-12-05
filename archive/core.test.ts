@@ -2,14 +2,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { loadKZG } from 'kzg-wasm'
-import { AUDIT_REWARD, AUDIT_SLASH, incentiveReturns, runAudit } from '@ghostchain/core/audit'
-import { decodeProofBook, openShard, verifyOpenings } from '@ghostchain/core/commit'
-import { detectionConfidence, sampleIndices, sessionBytes } from '@ghostchain/core/das'
-import { ProductCode, repairMask } from '@ghostchain/core/erasure'
-import { BLOCK_BYTES, DEMO_BLOCKS, K } from '@ghostchain/core/model'
-import { rng, seededBytes } from '@ghostchain/core/random'
-import { RedundancyController } from '@ghostchain/core/redundancy'
-import { makeNetwork, place } from '@ghostchain/core/sim'
+import { AUDIT_REWARD, AUDIT_SLASH, incentiveReturns, runAudit } from './core/audit'
+import { decodeProofBook, openShard, verifyOpenings } from './core/commit'
+import { detectionConfidence, sampleIndices, sessionBytes } from './core/das'
+import { ProductCode, repairMask } from './core/erasure'
+import { BLOCK_BYTES, DEMO_BLOCKS, K } from './core/model'
+import { rng, seededBytes } from './core/random'
+import { RedundancyController } from './core/redundancy'
+import { makeNetwork, place } from './core/sim'
 
 test('any k positions recover one Reed–Solomon line', () => {
   const code = new ProductCode(4)
@@ -89,7 +89,7 @@ test('audit commits and reveals pay honest nodes and slash forged responses', as
 
 test('real KZG accepts honest data and rejects altered bytes, coordinates and witnesses', async () => {
   const seed = DEMO_BLOCKS[0]
-  const raw = readFileSync(new URL(`../apps/web/public/blocks/${seed}.bin`, import.meta.url))
+  const raw = readFileSync(new URL(`./public/blocks/${seed}.bin`, import.meta.url))
   const book = decodeProofBook(new Uint8Array(raw).buffer, seed)
   const adapter = await loadKZG()
   const encoded = new ProductCode(K).encode(seededBytes(BLOCK_BYTES, seed))
