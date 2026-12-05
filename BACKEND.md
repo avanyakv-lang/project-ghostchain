@@ -59,14 +59,4 @@ Run `npm ci` and `npm run dev` as usual. Vite serves `/api/assist` locally. Set 
 
 ## Deploy on Vercel
 
-Deploy the repository using the existing `vercel.json` settings. Vercel discovers functions in `api/` alongside the Vite static output. Configure the provider key in **Settings → Environment Variables** and set `GHOSTCHAIN_ALLOW_REMOTE_AI=true` to enable AI requests from remote browsers. Optionally configure a provider or model. Redeploy after changing environment variables.
-
-The AI endpoint keeps the local-only default. When remote access is enabled, it requires a same-origin `Origin` header matching the request host. This blocks cross-origin browser requests but is not a substitute for authentication or durable rate limiting; for a public deployment, use Vercel Firewall/rate limiting or put the endpoint behind authenticated access. Never expose provider credentials using `VITE_` variables.
-
-## Verify
-
-```sh
-npm test
-npm run check
-npm run build
-```
+Deploy the repository with the root Vercel configuration. The public AI endpoint returns 404. The loopback-only Vite handler supports local development and keeps provider keys server-side.

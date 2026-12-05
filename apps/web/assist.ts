@@ -29,7 +29,7 @@ export async function assist(
   }
 
   if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')) {
-    return reply(403, { error: 'Use the local AI server from this device' })
+    return reply(403, { error: 'AI assistance is available only to loopback clients' })
   }
 
   const { origin, host } = request.headers

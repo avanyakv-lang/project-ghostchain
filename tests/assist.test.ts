@@ -99,3 +99,14 @@ test('Groq provider uses its own key and chat completions route', async t => {
   assert.equal(response.status, 200)
   assert.deepEqual(JSON.parse(response.text), { text: 'Groq output' })
 })
+test('remote clients cannot use local or deployed AI assistance', async () => {
+  const { default: deployed } = await import('../api/assist.ts')
+  for (const [handler, status] of [[assist, 403], [deployed, 404]] as const) {
+    const req = { method: 'POST', socket: { remoteAddress: '192.0.2.10' }, headers: {} }
+    let body = ''
+    const res = { statusCode: 0, setHeader() {}, end(value: string) { body = value } }
+    await handler(req as import('node:http').IncomingMessage, res as unknown as import('node:http').ServerResponse)
+    assert.equal(res.statusCode, status)
+    assert.match(JSON.parse(body).error, status === 403 ? /loopback/ : /this deployment/)
+  }
+})
