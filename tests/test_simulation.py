@@ -307,3 +307,29 @@ def test_judge_preset_outcomes(dropout, malicious, adaptive, recovered):
                         adaptive_mode=adaptive, zk_privacy_mode=True, sample_queries=15)
     run, _ = simulate(settings, random.Random(77))
     assert run.metrics.block_recovered is recovered
+
+def test_proxy_sessions_get_separate_write_buckets():
+    a, b = CookieJar(), CookieJar()
+    with serve(create_app(write_limit=1)) as call:
+        for jar in (a, b):
+            assert call('/api/simulate', {'sample_queries': 1}, jar=jar)[0] == 200
+            assert call('/api/simulate', method='POST', jar=jar)[0] == 429
+
+
+def test_persistent_session_survives_app_restart(tmp_path, monkeypatch):
+    monkeypatch.setenv('GHOSTCHAIN_SESSION_DB', str(tmp_path / 'sessions.sqlite'))
+    jar = CookieJar()
+    with serve(create_app()) as call:
+        code, run, _ = call('/api/simulate', {'sample_queries': 1}, jar=jar)
+        assert code == 200
+    with serve(create_app()) as call:
+        code, samples, _ = call('/api/sample-shards?block_id=' + run['block_id'], jar=jar)
+        assert code == 200 and samples['merkle_root'] == run['merkle_root']
+
+
+def test_hosted_cookie_is_secure_even_on_http(monkeypatch):
+    monkeypatch.setenv('GHOSTCHAIN_SECURE_COOKIE', '1')
+    with serve(create_app()) as call:
+        code, _, headers = call('/api/simulate', {'sample_queries': 1})
+        cookie = headers['Set-Cookie']
+        assert code == 200 and all(flag in cookie for flag in ('Secure', 'HttpOnly', 'SameSite=lax'))

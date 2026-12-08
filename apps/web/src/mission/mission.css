@@ -1167,3 +1167,31 @@ td .dot {
     transition: none !important;
   }
 }
+
+.kpi-caption { margin: .5rem 0 .25rem; color: var(--muted); font-size: .76rem; line-height: 1.4; }
+.kpi-val, .kpi-detail, .slider output, .recovery-label { font-variant-numeric: tabular-nums; }
+.preset-story { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: 1rem; padding: .8rem 1rem; border: 1px solid var(--edge); border-left: 3px solid var(--tone, #65e5bc); border-radius: 6px; background: #101e2b; color: #c8d7e6; }
+.preset-story strong { color: #e1f5ed; }
+.recovery-gauge { margin: 14px 15px; }
+.recovery-label { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .35rem .75rem; font: .72rem var(--mono); color: #c5d1df; }
+.recovery-track { position: relative; height: 8px; margin-top: 9px; border-radius: 4px; background: #28384b; }
+.recovery-fill, .recovery-marker { position: absolute; height: 100%; }
+.recovery-fill { left: 0; background: #5ae0a0; border-radius: inherit; }
+.recovery-gauge.short .recovery-fill { background: #ff8291; }
+.recovery-marker { width: 2px; top: -4px; height: 16px; background: #fff0ba; }
+.tile.available { background: #123d32; border-color: #3f916d; color: #b3f6d7; }
+.tile.corrupted { background: #47262c; border-color: #a75863; color: #ffd0d5; }
+.receipt-hash { display: flex; flex-wrap: wrap; gap: .35rem .65rem; align-items: center; }
+.receipt-hash dt { flex: 0 0 100%; }
+.receipts .receipt-hash dd { font-size: 0; }
+.receipt-hash dd::before { content: attr(data-short); font: .8rem var(--mono); }
+.receipt-hash button { padding: .2rem .45rem; border: 1px solid var(--edge); border-radius: 4px; background: #182b3b; color: #def2ff; cursor: pointer; }
+.receipt-hash [role='status'] { font: .7rem var(--mono); color: #a9e8cf; }
+.slider output { min-inline-size: 4.5ch; text-align: right; }
+.slider input:focus-visible, .receipt-hash button:focus-visible { outline: 2px solid #83e9d1; outline-offset: 4px; }
+@media (min-width: 1280px) and (max-width: 1600px) {
+  .command-grid { grid-template-columns: minmax(230px, 0.92fr) minmax(0, 1.46fr) minmax(270px, 1fr); }
+  .command-grid > .stack > .panel { min-width: 0; }
+  .kpi-val { flex-wrap: wrap; }
+  .kpi-caption { min-block-size: 2.8em; }
+}

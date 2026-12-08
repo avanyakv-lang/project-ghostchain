@@ -35,7 +35,7 @@ Invoke-RestMethod "$api/sample-shards?count=5&inject_tamper=true"
 | POST /api/simulate | [Complete response JSON Schema](backend/schemas/simulate.json) |
 | GET /api/sample-shards | [Complete response JSON Schema](backend/schemas/sample-shards.json) |
 
-The FastAPI routes accept cross-origin browser requests. Missing simulation settings use the defaults in `/docs`. Invalid ranges return 422. Sampling before the first simulation returns 409. Each simulation starts a new block and stake ledger. The latest block in the caller’s session supplies sample cells. The sample endpoint optionally accepts block_id. File downloads require the session cookie and the matching block ID. Simulation and upload share a fixed-window limit of 10 requests per minute per ASGI client IP. Set GHOSTCHAIN_WRITES_PER_MINUTE to a positive integer to change it. HTTP 429 includes Retry-After in seconds. Behind a proxy, configure Uvicorn’s trusted proxy addresses for client IP attribution. Without trusted forwarding, callers can share a proxy IP bucket.
+The FastAPI routes accept cross-origin browser requests. Missing simulation settings use the defaults in `/docs`. Invalid ranges return 422. Sampling before the first simulation returns 409. Each simulation starts a new block and stake ledger. The latest block in the caller’s session supplies sample cells. The sample endpoint optionally accepts block_id. File downloads require the session cookie and the matching block ID. Simulation and upload share a fixed-window limit of 10 requests per minute per validated session. New sessions have a separate per-client-address admission limit of 120 per minute, configurable via GHOSTCHAIN_NEW_SESSIONS_PER_MINUTE. Set GHOSTCHAIN_WRITES_PER_MINUTE to a positive integer to change it. HTTP 429 includes Retry-After in seconds. Behind a proxy, configure Uvicorn’s trusted proxy addresses for client IP attribution. Without trusted forwarding, callers can share a proxy IP bucket.
 
 ### Live coding, sampling and file recovery
 
@@ -60,3 +60,9 @@ Run `npm ci` and `npm run dev` as usual. Vite serves `/api/assist` locally. Set 
 ## Deploy on Vercel
 
 Deploy the repository with the root Vercel configuration. The public AI endpoint returns 404. The loopback-only Vite handler supports local development and keeps provider keys server-side.
+
+## Hosting session state
+
+Use the same-origin Vercel API rewrites for browser sessions. The cookie remains HttpOnly and SameSite=Lax, and Secure is enforced on Render or with GHOSTCHAIN_SECURE_COOKIE=1 even when TLS terminates at a proxy. Direct browser calls across sites may omit the cookie.
+
+Set GHOSTCHAIN_SESSION_DB to an absolute SQLite file path on a mounted persistent disk to retain sessions across process restarts. The parent directory must exist and be writable. Restrict access to the disk because recovered uploads can contain plaintext. GHOSTCHAIN_SESSION_CAPACITY sets the maximum entries (default 50). Sessions still expire after 30 minutes and evict least recently used entries at capacity. With no database path, the local demo keeps its in-memory behavior. Use one service instance and worker for the process-local rate limits. If a block has expired or been evicted, run the simulation again.

@@ -1,12 +1,20 @@
 """Bounded process-local state for the demo."""
+import json
+import sqlite3
+from contextlib import closing, contextmanager
 from collections import OrderedDict
 from math import ceil
 from secrets import token_urlsafe
 from threading import Lock
 
+from .merkle import MerkleTree
+from .simulator import Block
+
 
 class SessionStore:
     def __init__(self, clock, capacity=50, ttl=1800):
+        if capacity < 1:
+            raise ValueError('Session capacity must be positive')
         self.clock = clock
         self.capacity = capacity
         self.ttl = ttl
@@ -29,6 +37,9 @@ class SessionStore:
             if len(self.blocks) > self.capacity:
                 self.blocks.popitem(last=False)
             return token
+
+    def contains(self, token):
+        return self.get(token) is not None
 
     def get(self, token, block_id=None):
         with self.lock:
@@ -64,3 +75,61 @@ class WriteLimiter:
                 return max(1, ceil(expiry - now))
             self.windows[ip] = (expiry, count + 1)
             return None
+
+class SQLiteSessionStore(SessionStore):
+    """Optional durable state. Use a database path on a mounted persistent disk."""
+
+    def __init__(self, path, clock, capacity=50, ttl=1800):
+        super().__init__(clock, capacity, ttl)
+        self.path = path
+        with self.transaction() as db:
+            db.execute('CREATE TABLE IF NOT EXISTS sessions '
+                       '(token TEXT PRIMARY KEY, expires REAL, accessed REAL, block TEXT)')
+
+    @contextmanager
+    def transaction(self):
+        with closing(sqlite3.connect(self.path, timeout=10)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            yield db
+
+    def contains(self, token):
+        with self.transaction() as db:
+            return db.execute('SELECT 1 FROM sessions WHERE token=? AND expires>?',
+                              (token, self.clock())).fetchone() is not None
+
+    def put(self, token, block):
+        encoded = json.dumps({
+            'block_id': block.block_id, 'filename': block.filename,
+            'levels': [[cell.hex() for cell in level] for level in block.tree.levels],
+            'available': {row: [cell.hex() for cell in cells] for row, cells in block.available.items()},
+            'recovered': block.recovered.hex() if block.recovered is not None else None,
+        }, separators=(',', ':'))
+        with self.transaction() as db:
+            now = self.clock()
+            db.execute('DELETE FROM sessions WHERE expires<=?', (now,))
+            if not db.execute('SELECT 1 FROM sessions WHERE token=?', (token,)).fetchone():
+                token = token_urlsafe(32)
+            db.execute('INSERT OR REPLACE INTO sessions VALUES (?, ?, ?, ?)',
+                       (token, now + self.ttl, now, encoded))
+            db.execute('DELETE FROM sessions WHERE token IN '
+                       '(SELECT token FROM sessions ORDER BY accessed DESC, rowid DESC LIMIT -1 OFFSET ?)',
+                       (self.capacity,))
+        return token
+
+    def get(self, token, block_id=None):
+        with self.transaction() as db:
+            now = self.clock()
+            db.execute('DELETE FROM sessions WHERE expires<=?', (now,))
+            row = db.execute('SELECT block FROM sessions WHERE token=?', (token,)).fetchone()
+            if not row:
+                return None
+            data = json.loads(row[0])
+            if block_id is not None and data['block_id'] != block_id:
+                return None
+            db.execute('UPDATE sessions SET accessed=? WHERE token=?', (now, token))
+        tree = MerkleTree.__new__(MerkleTree)
+        tree.levels = [tuple(map(bytes.fromhex, level)) for level in data['levels']]
+        return Block(data['block_id'], tree,
+                     {int(i): tuple(map(bytes.fromhex, cells)) for i, cells in data['available'].items()},
+                     bytes.fromhex(data['recovered']) if data['recovered'] is not None else None,
+                     data['filename'])

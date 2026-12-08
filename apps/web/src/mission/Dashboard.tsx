@@ -45,6 +45,11 @@ export function Kpis({ run }: { run: DashboardRun }) {
       tone: m.block_recovered ? 'emerald' : 'red',
       value: m.block_recovered ? 'RECOVERED' : 'DATA LOST',
       detail: m.verified_shards + ' surviving / ' + m.data_shards + ' required',
+      caption: m.block_recovered
+        ? 'Reconstructed bytes matched the original SHA-256 hash.'
+        : m.verified_shards < m.data_shards
+          ? 'Too few rows survived to recover the block.'
+          : 'The reconstructed bytes did not match the original.',
       meter: m.verified_shards / m.total_shards,
     },
     {
@@ -53,6 +58,7 @@ export function Kpis({ run }: { run: DashboardRun }) {
       tone: 'cyan',
       value: fmt(m.das_confidence_pct, 2) + '%',
       detail: m.valid_samples + ' / ' + m.sample_queries + ' passed · ' + m.failed_samples + ' failed',
+      caption: 'Confidence estimated from cell queries against the simulator root.',
       meter: m.das_confidence_pct / 100,
     },
     {
@@ -65,6 +71,7 @@ export function Kpis({ run }: { run: DashboardRun }) {
         ' KB light / ' +
         formatKB(m.traditional_full_node_kb) +
         ' KB full',
+      caption: 'The light client samples cells instead of downloading the whole block.',
       meter: Math.max(0, m.storage_savings_pct / 100),
     },
     {
@@ -73,12 +80,13 @@ export function Kpis({ run }: { run: DashboardRun }) {
       tone: 'amber',
       value: fmt(m.expansion_factor, 2) + '× target',
       detail: fmt(m.stored_cell_overhead, 2) + '× encoded grid · ' + (slashed === null ? '—' : fmt(slashed)) + ' tokens slashed',
+      caption: 'Actual overhead includes the parity column. Stake and slashing are illustrative.',
       meter: m.expansion_factor / 3.5,
     },
   ]
   return (
     <div className="kpis">
-      {items.map(({ label, icon: Icon, tone, value, detail, meter }, i) => (
+      {items.map(({ label, icon: Icon, tone, value, detail, caption, meter }, i) => (
         <section className={'kpi ' + tone} key={label}>
           <div className="kpi-label">
             <Icon size={15} />
@@ -98,6 +106,7 @@ export function Kpis({ run }: { run: DashboardRun }) {
           <div className="kpi-detail" title={i === 3 ? "Illustrative rewards and slashes. Values are fixed for the demo." : i === 2
             ? exactBytes(m.ghostchain_light_client_kb) + ' light / ' + exactBytes(m.traditional_full_node_kb) + ' full'
             : undefined}>{detail}</div>
+          <p className="kpi-caption">{caption}</p>
           <div className="kpi-meter">
             <i style={{ width: Math.min(100, 100 * meter) + '%' }} />
           </div>

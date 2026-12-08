@@ -275,6 +275,8 @@ export function Topology({ run }: { run: DashboardRun }) {
 export function Matrix({ run }: { run: DashboardRun }) {
   const [chosen, setChosen] = useState<Shard['shard_id'] | null>(null)
   const current = run.shard_matrix.find((s) => s.shard_id === chosen)
+  const { verified_shards: surviving, data_shards: required, total_shards: total } = run.metrics
+  const thresholdMet = surviving >= required
   return (
     <section className="panel matrix">
       <PanelHead
@@ -282,6 +284,15 @@ export function Matrix({ run }: { run: DashboardRun }) {
         title="Shard matrix"
         aside={<small>{run.metrics.total_shards} SHARDS</small>}
       />
+      <div className={'recovery-gauge ' + (thresholdMet ? 'met' : 'short')}>
+        <div className="recovery-label"><strong>{surviving} surviving</strong><span>{required} required / {total} total</span></div>
+        <div className="recovery-track" role="meter" aria-label="Surviving rows"
+          aria-valuemin={0} aria-valuemax={total} aria-valuenow={surviving}
+          aria-valuetext={surviving + ' surviving, ' + required + ' required'}>
+          <i className="recovery-fill" style={{ width: surviving / total * 100 + '%' }} />
+          <i className="recovery-marker" style={{ left: required / total * 100 + '%' }} />
+        </div>
+      </div>
       {(['data', 'parity'] as const).map((type) => (
         <div className="tile-group" key={type}>
           <div className="micro">

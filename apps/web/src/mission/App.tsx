@@ -25,6 +25,7 @@ const DEFAULT_SAMPLE_QUERIES = 15
 const presets = [
   {
     label: 'Healthy Network',
+    story: 'Expect recovery with most rows still available.',
     sample_queries: DEFAULT_SAMPLE_QUERIES,
     dropout_pct: 5,
     malicious_pct: 0,
@@ -34,6 +35,7 @@ const presets = [
   },
   {
     label: '50% Node Nuke',
+    story: 'Expect recovery while at least 16 valid rows survive.',
     sample_queries: undefined,
     dropout_pct: 50,
     malicious_pct: 5,
@@ -43,6 +45,7 @@ const presets = [
   },
   {
     label: 'Sybil Poisoning Attack',
+    story: 'Watch the simulator reject corrupted copies and recover from valid rows.',
     sample_queries: undefined,
     dropout_pct: 20,
     malicious_pct: 35,
@@ -52,6 +55,7 @@ const presets = [
   },
   {
     label: 'Static Collapse → Adaptive Heal',
+    story: 'Expect data loss with static redundancy. Enable Adaptive Redundancy Scaling to recover.',
     sample_queries: undefined,
     dropout_pct: 60,
     malicious_pct: 15,
@@ -71,6 +75,9 @@ const initial: Settings = {
 function App() {
   const [tab, setTab] = useState<'chaos' | 'client'>('chaos'),
     [settings, setSettings] = useState(initial)
+  const [selectedPreset, selectPreset] = useState<string>(presets[0].label)
+  const currentPreset = presets.find((preset) => preset.label === selectedPreset &&
+    preset.dropout_pct === settings.dropout_pct && preset.malicious_pct === settings.malicious_pct)
   const upload = useRef<{ file: File; data_base64: string } | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [run, setRun] = useState<DashboardRun | null>(null),
@@ -259,18 +266,14 @@ function App() {
                 tone,
                 icon: Icon,
               }) => {
-                const active =
-                  settings.dropout_pct === dropout_pct &&
-                  settings.malicious_pct === malicious_pct &&
-                  (sample_queries === undefined || settings.sample_queries === sample_queries) &&
-                  settings.adaptive_mode === adaptive_mode &&
-                  settings.zk_privacy_mode
+                const active = currentPreset?.label === label
                 return (
                   <button
                     key={label}
                     className={'preset ' + tone + (active ? ' active' : '')}
                     aria-pressed={active}
-                    onClick={() =>
+                    onClick={() => {
+                      selectPreset(label)
                       schedule(
                         {
                           ...settings,
@@ -282,7 +285,7 @@ function App() {
                         },
                         0,
                       )
-                    }
+                    }}
                   >
                     <span className="preset-icon">
                       <Icon size={18} />
@@ -301,6 +304,16 @@ function App() {
             )}
           </div>
         </section>
+        {chaos && currentPreset && (
+          <aside className={'preset-story ' + currentPreset.tone} aria-live="polite">
+            <strong>Now showing · {currentPreset.label}</strong>
+            <span>{settings.adaptive_mode === currentPreset.adaptive_mode
+              ? currentPreset.story
+              : !currentPreset.adaptive_mode
+                ? 'Adaptive redundancy enabled. Look for at least 16 surviving rows.'
+                : 'Static redundancy selected. Compare surviving rows with the recovery threshold.'}</span>
+          </aside>
+        )}
         {error && (
           <div role="alert" className="error-box">
             {error}{' '}

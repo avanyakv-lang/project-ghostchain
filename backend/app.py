@@ -3,11 +3,12 @@ import binascii
 import sys
 from pathlib import Path
 from os import environ
-from time import monotonic
+from time import monotonic, time
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -16,7 +17,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend.models import NetworkSimulation, SampleResponse, Settings, Simulation
-from backend.session_store import SessionStore, WriteLimiter
+from backend.session_store import SessionStore, SQLiteSessionStore, WriteLimiter
 from backend.simulator import sample_shards, simulate
 
 SESSION_COOKIE = "ghostchain_session"
@@ -30,15 +31,25 @@ class Upload(BaseModel):
 
 def create_app(*, clock=monotonic, session_ttl=1800, write_limit=None):
     api = FastAPI(title='GHOSTCHAIN Local API', version='2.0.0')
-    sessions = SessionStore(clock, ttl=session_ttl)
+    capacity = int(environ.get('GHOSTCHAIN_SESSION_CAPACITY', '50'))
+    database = environ.get('GHOSTCHAIN_SESSION_DB')
+    sessions = (SQLiteSessionStore(database, time, capacity=capacity, ttl=session_ttl)
+                if database else SessionStore(clock, capacity=capacity, ttl=session_ttl))
+    secure_cookie = (
+        environ.get('GHOSTCHAIN_SECURE_COOKIE') == '1' or environ.get('RENDER') == 'true'
+    )
     limit = write_limit if write_limit is not None else int(environ.get('GHOSTCHAIN_WRITES_PER_MINUTE', '10'))
     limiter = WriteLimiter(limit, clock)
+    admissions = WriteLimiter(int(environ.get('GHOSTCHAIN_NEW_SESSIONS_PER_MINUTE', '120')), clock)
 
     @api.middleware('http')
     async def limit_writes(request: Request, call_next):
         if request.method == 'POST' and request.url.path.rstrip('/') in {'/api/simulate', '/api/upload-block'}:
             ip = request.client.host if request.client else 'unknown'
-            retry_after = limiter.retry_after(ip)
+            token = request.cookies.get(SESSION_COOKIE)
+            active = token is not None and await run_in_threadpool(sessions.contains, token)
+            request.state.active_session = token if active else None
+            retry_after = limiter.retry_after(token) if active else admissions.retry_after(ip)
             if retry_after is not None:
                 return Response('{"detail":"Too many simulation requests."}', status_code=429,
                                 media_type='application/json',
@@ -51,9 +62,12 @@ def create_app(*, clock=monotonic, session_ttl=1800, write_limit=None):
 
     def publish(request, response, settings, payload=None, filename=None):
         result, block = simulate(settings, payload=payload, filename=filename)
-        token = sessions.put(request.cookies.get(SESSION_COOKIE), block)
+        previous = getattr(request.state, 'active_session', None)
+        token = sessions.put(previous, block)
+        if token != previous:
+            limiter.retry_after(token)
         response.set_cookie(SESSION_COOKIE, token, max_age=session_ttl, httponly=True,
-                            samesite='lax', secure=request.url.scheme == 'https', path='/api')
+                            samesite='lax', secure=secure_cookie or request.url.scheme == 'https', path='/api')
         response.headers['Cache-Control'] = 'private, no-store'
         return result
 
@@ -86,7 +100,7 @@ def create_app(*, clock=monotonic, session_ttl=1800, write_limit=None):
         response.headers['Cache-Control'] = 'private, no-store'
         block = sessions.get(request.cookies.get(SESSION_COOKIE), block_id)
         if block is None:
-            raise HTTPException(409, 'Simulate a block first.')
+            raise HTTPException(409, 'This session block is unavailable. Run the simulation again.')
         return sample_shards(block, count, inject_tamper)
 
     api.add_middleware(

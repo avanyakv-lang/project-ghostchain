@@ -58,6 +58,12 @@ export function Switch({
 }
 export async function json<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, { cache: 'no-store', ...init })
+  if (response.status === 429) {
+    const seconds = Number(response.headers.get('Retry-After'))
+    throw new Error(seconds > 0
+      ? 'Too many changes. Retry in ' + seconds + ' seconds.'
+      : 'Too many changes. Wait a moment and retry.')
+  }
   if (!response.ok)
     throw new Error(
       'API returned ' + response.status + ' for ' + path.split('?')[0],

@@ -9,6 +9,26 @@ import {
 import type { Sample, SampleResponse } from './contract'
 import { fmt, json, pad, PanelHead, Switch } from './shared'
 
+function ReceiptHash({ label, value }: { label: string; value: string }) {
+  const [feedback, setFeedback] = useState('')
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value)
+      setFeedback('Copied')
+    } catch {
+      setFeedback('Copy unavailable')
+    }
+  }
+  return (
+    <div className="receipt-hash">
+      <dt>{label}</dt>
+      <dd title={value} data-short={'0x' + value.slice(0, 8) + '…' + value.slice(-8)}>{value}</dd>
+      <button type="button" onClick={() => void copy()} aria-label={'Copy ' + label.toLowerCase()}>Copy</button>
+      <span role="status">{feedback}</span>
+    </div>
+  )
+}
+
 function fromHex(hex: string) {
   if (!/^(?:[0-9a-f]{2})+$/.test(hex)) throw new Error('Invalid proof encoding')
   return Uint8Array.from(hex.match(/../g)!, (byte) => Number.parseInt(byte, 16))
@@ -139,8 +159,8 @@ export function Verifier({
                 {valid ? 'MERKLE PATHS VALID' : 'TAMPERING CAUGHT IN BROWSER'}
               </strong>
               <p>
-                {checks.filter((c) => c.valid).length} / {checks.length}{' '}
-                paths matched the simulator-provided root ·{' '}
+                {checks.filter((c) => c.valid).length} of {checks.length}{' '}
+                Merkle paths match the server-supplied root ·{' '}
                 {fmt(
                   checks.reduce((a, c) => a + c.ms, 0),
                   3,
@@ -173,17 +193,13 @@ export function Verifier({
                   <small>{fmt(ms, 3)} ms</small>
                 </summary>
                 <dl>
-                  {[
-                    ['Committed Merkle root', merkleRoot ?? ''],
-                    ['Browser-computed root', computed],
-                    ['Merkle siblings', sample.merkle_proof.join(' ')],
-                    ['Injected tamper', String(sample.simulated_tamper)],
-                  ].map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
+                  <ReceiptHash label="Committed Merkle root" value={merkleRoot ?? ''} />
+                  <ReceiptHash label="Browser-computed root" value={computed} />
+                  <div>
+                    <dt>Merkle siblings</dt>
+                    <dd title={sample.merkle_proof.join('\n')}>{sample.merkle_proof.length} hashes</dd>
+                  </div>
+                  <div><dt>Injected tamper</dt><dd>{String(sample.simulated_tamper)}</dd></div>
                 </dl>
               </details>
             ))}
