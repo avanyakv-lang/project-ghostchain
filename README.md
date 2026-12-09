@@ -8,7 +8,7 @@ On Windows, double-click **start.bat** from the extracted repository. It starts 
 
 For manual startup, follow [the FastAPI instructions](BACKEND.md), then run `npm install` and `npm run dev` from the repository root. Open [Mission Control](http://127.0.0.1:5173/).
 
-### Judge demo presets
+### Demo presets
 
 | Preset | Dropout | Malicious nodes | Adaptive scaling |
 | --- | ---: | ---: | --- |

@@ -252,7 +252,7 @@ function App() {
         <section className="preset-section">
           <div className="section-title">
             <Crosshair size={14} />
-            <h2>Judge demo presets</h2>
+            <h2>Demo presets</h2>
             <span className="rule" />
           </div>
           <div className="presets">
